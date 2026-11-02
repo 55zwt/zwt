@@ -35,3 +35,10 @@
 .icon-yonghu:before   { content: "\f007"; }  /* 用户 → 发帖人 */
 .icon-sousuo:before   { content: "\f002"; }  /* 放大镜 → 浏览量 */
 .icon-pinglun:before  { content: "\f075"; }  /* 气泡 → 评论数 */
+.icon-shoucang:before { content: "\f02b"; }  /* 收藏（书签） */
+.icon-youjian:before  { content: "\f0e0"; }  /* 邮件（信封） */
+.icon-dianhua:before  { content: "\f095"; }  /* 电话 */
+.icon-xiangji:before  { content: "\f030"; }  /* 相机 */
+.icon-rili:before     { content: "\f133"; }  /* 日历 */
+.icon-lingdang:before { content: "\f0f3"; }  /* 铃铛（通知） */
+.icon-dianzan:before  { content: "\f164"; }  /* 点赞（拇指向上） */

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<!--
+    功能名称：JavaScript 两种定时器
+    作者：赵婉彤
+    建立时间：2026-11-02
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>17-5 · JavaScript 定时器</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            padding: 30px 16px 60px;
+            background: #12161c;
+            color: #d8dee6;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+        .page { max-width: 1000px; margin: 0 auto; }
+        .eyebrow { color: #4fa3e3; font-size: 13px; letter-spacing: .12em; margin-bottom: 6px; }
+        h1 { font-size: 26px; color: #f5f7fa; margin-bottom: 10px; }
+        .intro { color: #8b96a3; font-size: 14px; margin-bottom: 26px; }
+        .intro code { background: #1d232c; color: #7fb3e8; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; }
+
+        .section-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; color: #f0f3f6; margin: 34px 0 14px;
+        }
+        .section-title::before { content: ""; width: 4px; height: 18px; background: #4fa3e3; border-radius: 2px; }
+        .section-desc { color: #8b96a3; font-size: 13px; margin-bottom: 14px; }
+
+        .btn {
+            padding: 9px 20px; border: none; border-radius: 8px;
+            background: #4fa3e3; color: #12161c;
+            font: 700 13px/1 "Microsoft YaHei", sans-serif; cursor: pointer;
+            transition: background .15s ease, transform .15s ease;
+        }
+        .btn:hover { background: #6cb8f0; transform: translateY(-2px); }
+        .btn.stop { background: #ef7b68; color: #1a0f0d; }
+        .btn.stop:hover { background: #f59382; }
+        .btn.gray { background: #2c3540; color: #b8c7d6; }
+        .btn.gray:hover { background: #3a4653; }
+
+        .demo {
+            background: #191f28; border: 1px solid #262e39;
+            border-radius: 10px; padding: 16px 18px; margin-bottom: 14px;
+        }
+        .demo h4 { color: #f0f3f6; font-size: 14px; margin-bottom: 10px; }
+        .demo h4 span { color: #7fb3e8; font-family: Consolas, monospace; }
+        .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        /* 定时器大数字 */
+        .big {
+            font: 700 40px/1.2 Consolas, monospace;
+            color: #e8a45c; margin: 0 14px;
+            min-width: 90px; text-align: center;
+        }
+        .boom { color: #ef7b68; }
+        .log { font: 12px/1.8 Consolas, monospace; color: #6d7885; margin-top: 10px; }
+
+        /* 轮播图 */
+        .carousel { width: min(560px, 100%); }
+        .carousel .stage {
+            width: 100%; height: 300px; border-radius: 10px; overflow: hidden;
+            border: 1px solid #2c3540; position: relative;
+        }
+        .carousel .stage img {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: 0; transition: opacity .5s ease;
+        }
+        .carousel .stage img.on { opacity: 1; }
+        .dots { display: flex; gap: 8px; margin-top: 10px; justify-content: center; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #2c3540; cursor: pointer; transition: background .2s ease; }
+        .dot.on { background: #e8a45c; }
+
+        /* 时钟 */
+        .clock {
+            font: 700 34px/1.4 Consolas, monospace;
+            color: #8fce6e; letter-spacing: .06em;
+        }
+        .clock small { font-size: 16px; color: #6d7885; }
+
+        /* 知识卡 */
+        .kb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+        .kb { background: #191f28; border: 1px solid #262e39; border-radius: 10px; padding: 14px 16px; }
+        .kb h4 { font-size: 14px; color: #f0f3f6; margin-bottom: 8px; }
+        .kb pre { font: 12px/1.8 Consolas, monospace; color: #9fb4c9; background: #0e1116; border-radius: 6px; padding: 8px 12px; overflow-x: auto; }
+        .kb p { font-size: 13px; color: #8b96a3; margin-top: 8px; }
+        .kb p b { color: #e8a45c; }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <p class="eyebrow">LESSON 17 · 定时器</p>
+        <h1>JavaScript 的两种定时器</h1>
+        <p class="intro">
+            <code>setTimeout</code> 只执行一次（延时炸弹），<code>setInterval</code> 每隔一段时间反复执行（闹钟循环）。
+            它们都会返回一个编号 ID，用 <code>clearTimeout</code> / <code>clearInterval</code> 可以提前取消。
+        </p>
+
+        <!-- 一、setTimeout -->
+        <h2 class="section-title">一、setTimeout · 3 秒延时炸弹</h2>
+        <p class="section-desc">启动后开始倒计时，3 秒后炸弹爆炸；期间可以随时拆除（clearTimeout）。</p>
+        <div class="demo">
+            <div class="row">
+                <button class="btn" id="btnBomb">点燃炸弹（3 秒后爆炸）</button>
+                <button class="btn stop" id="btnCut" disabled>拆除引线</button>
+                <span class="big" id="bombFace">💣</span>
+                <span id="bombMsg" style="color:#8b96a3;font-size:13px">引线完好…</span>
+            </div>
+            <p class="log" id="bombLog">log: 等待点燃</p>
+        </div>
+
+        <!-- 二、setInterval -->
+        <h2 class="section-title">二、setInterval · 循环计数器</h2>
+        <p class="section-desc">启动后每秒自动加 1；点停止按钮调用 clearInterval 终止循环。</p>
+        <div class="demo">
+            <div class="row">
+                <button class="btn" id="btnStart">启动循环</button>
+                <button class="btn stop" id="btnStop" disabled>停止循环</button>
+                <span class="big" id="count">0</span>
+                <span style="color:#8b96a3;font-size:13px" id="countMsg">当前未运行</span>
+            </div>
+        </div>
+
+        <!-- 三、自动轮播图 -->
+        <h2 class="section-title">三、实战 · setInterval 自动轮播图</h2>
+        <p class="section-desc">每 2 秒切换下一张；也可以点圆点手动跳转（手动跳转会重置计时）。</p>
+        <div class="demo carousel">
+            <div class="stage" id="stage"></div>
+            <div class="dots" id="dots"></div>
+            <div class="row" style="margin-top:12px">
+                <button class="btn" id="btnPlay">自动播放</button>
+                <button class="btn gray" id="btnPause">暂停</button>
+            </div>
+        </div>
+
+        <!-- 四、数字时钟 -->
+        <h2 class="section-title">四、实战 · setInterval 数字时钟</h2>
+        <div class="demo">
+            <p class="clock" id="clock">--:--:--</p>
+            <p class="log">每秒执行一次：now.toLocaleTimeString('zh-CN')</p>
+        </div>
+
+        <!-- 五、知识卡 -->
+        <h2 class="section-title">五、语法要点</h2>
+        <div class="kb-grid">
+            <div class="kb">
+                <h4>setTimeout —— 定时一次</h4>
+                <pre>var id = setTimeout(函数, 毫秒);
+clearTimeout(id);   // 取消</pre>
+                <p>到时间后把函数放进执行队列，<b>只执行一次</b>。</p>
+            </div>
+            <div class="kb">
+                <h4>setInterval —— 重复执行</h4>
+                <pre>var id = setInterval(函数, 毫秒);
+clearInterval(id);  // 停止</pre>
+                <p>每隔指定毫秒反复执行，<b>忘记清除会一直跑</b>。</p>
+            </div>
+            <div class="kb">
+                <h4>三个易错点</h4>
+                <pre>setTimeout(fn, 0);        // 不是立刻执行
+setTimeout(fn, 1000, arg); // 可以传参
+setInterval(fn, 1000);     // 实际间隔 ≥ 1000</pre>
+                <p>回调进入<b>任务队列</b>要等主线程空闲；定时器<b>并不精确</b>，浏览器后台标签页还会节流。</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ============ 一、延时炸弹 ============
+        var bombTimer = null, cutCountdown = null;
+        var bombFace = document.getElementById('bombFace');
+        var bombMsg = document.getElementById('bombMsg');
+        var bombLog = document.getElementById('bombLog');
+        var btnBomb = document.getElementById('btnBomb');
+        var btnCut = document.getElementById('btnCut');
+
+        btnBomb.addEventListener('click', function () {
+            clearTimeout(bombTimer); clearInterval(cutCountdown);   // 防止重复点燃
+            var left = 3;
+            bombFace.textContent = '🧨';
+            btnCut.disabled = false;
+            bombLog.textContent = 'log: setTimeout 已启动，ID=';
+
+            // 每秒更新倒计时数字（setInterval 辅助展示）
+            cutCountdown = setInterval(function () {
+                bombMsg.textContent = '还有 ' + left + ' 秒爆炸…';
+                left--;
+            }, 1000);
+
+            // 核心：3 秒后执行一次
+            bombTimer = setTimeout(function () {
+                clearInterval(cutCountdown);
+                bombFace.classList.add('boom');
+                bombFace.textContent = '💥';
+                bombMsg.textContent = '砰！炸弹爆炸了（setTimeout 执行完成）';
+                bombLog.textContent = 'log: 回调函数执行于 ' + new Date().toLocaleTimeString('zh-CN');
+                btnCut.disabled = true;
+            }, 3000);
+        });
+
+        btnCut.addEventListener('click', function () {
+            clearTimeout(bombTimer);
+            clearInterval(cutCountdown);
+            bombFace.classList.remove('boom');
+            bombFace.textContent = '💣';
+            bombMsg.textContent = '引线已拆除（clearTimeout 取消成功）';
+            bombLog.textContent = 'log: 已调用 clearTimeout，回调永远不会执行';
+            btnCut.disabled = true;
+        });
+
+        // ============ 二、循环计数器 ============
+        var loopTimer = null, count = 0;
+        var countEl = document.getElementById('count');
+        var countMsg = document.getElementById('countMsg');
+        var btnStart = document.getElementById('btnStart');
+        var btnStop = document.getElementById('btnStop');
+
+        btnStart.addEventListener('click', function () {
+            clearInterval(loopTimer);
+            count = 0;
+            btnStart.disabled = true; btnStop.disabled = false;
+            countMsg.textContent = '运行中，interval ID 已返回';
+            loopTimer = setInterval(function () {
+                count++;
+                countEl.textContent = count;
+            }, 1000);
+        });
+        btnStop.addEventListener('click', function () {
+            clearInterval(loopTimer);
+            btnStart.disabled = false; btnStop.disabled = true;
+            countMsg.textContent = '已停止，共执行 ' + count + ' 次';
+        });
+
+        // ============ 三、自动轮播图 ============
+        var pics = ['img/1.jpg', 'img/2.jpg', 'img/3.jpg', 'img/4.jpg'];
+        var cur = 0, playTimer = null;
+        var stage = document.getElementById('stage');
+        var dotsBox = document.getElementById('dots');
+
+        pics.forEach(function (src, i) {
+            var img = document.createElement('img');
+            img.src = src; img.alt = '图' + (i + 1);
+            if (i === 0) img.classList.add('on');
+            stage.appendChild(img);
+            var dot = document.createElement('span');
+            dot.className = 'dot' + (i === 0 ? ' on' : '');
+            dot.addEventListener('click', function () { show(i); restart(); });
+            dotsBox.appendChild(dot);
+        });
+
+        function show(i) {
+            cur = i;
+            stage.querySelectorAll('img').forEach(function (img, k) {
+                img.classList.toggle('on', k === i);
+            });
+            dotsBox.querySelectorAll('.dot').forEach(function (d, k) {
+                d.classList.toggle('on', k === i);
+            });
+        }
+        function restart() {
+            clearInterval(playTimer);
+            playTimer = setInterval(function () { show((cur + 1) % pics.length); }, 2000);
+        }
+        document.getElementById('btnPlay').addEventListener('click', function () { restart(); });
+        document.getElementById('btnPause').addEventListener('click', function () { clearInterval(playTimer); });
+        restart();   // 页面打开即自动播放
+
+        // ============ 四、数字时钟 ============
+        var clockEl = document.getElementById('clock');
+        function tick() {
+            var n = new Date();
+            clockEl.innerHTML = n.toLocaleTimeString('zh-CN', { hour12: false }) +
+                ' <small>' + n.toLocaleDateString('zh-CN') + '</small>';
+        }
+        tick();
+        setInterval(tick, 1000);
+    </script>
+</body>
+</html>
