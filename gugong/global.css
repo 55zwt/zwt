@@ -1,0 +1,202 @@
+/* ============================================================
+    全局样式表 global.css
+    项目：故宫文旅宣传网站
+    作者：赵婉彤（学号 524）—— 全部类名以姓名缩写 zwt_ 开头
+    说明：本文件为全局 CSS（变量 / 重置 / 通用组件），
+          页面私有样式写在各自 HTML 的 <style> 中
+   ============================================================ */
+
+/* ---------- 全局变量（故宫配色） ---------- */
+:root {
+    --zwt_red: #9e2b25;        /* 宫墙深红 */
+    --zwt_red-light: #c0392b;  /* 朱红 */
+    --zwt_gold: #d9a441;       /* 琉璃金 */
+    --zwt_ink: #2b2320;        /* 墨色 */
+    --zwt_paper: #f6f0e4;      /* 宣纸米白 */
+    --zwt_paper-dark: #ece2cf; /* 深一度的纸色 */
+    --zwt_sub: #7a6f63;        /* 次要文字 */
+    --zwt_shadow: 0 10px 30px rgba(43, 35, 32, .12);
+}
+
+/* ---------- 重置与基础 ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+    color: var(--zwt_ink);
+    background: var(--zwt_paper);
+    font: 16px/1.75 "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.4; }
+
+a { color: inherit; text-decoration: none; }
+
+img { display: block; max-width: 100%; }
+
+ul, ol { list-style: none; }
+
+/* ---------- 通用容器 ---------- */
+.zwt_container {
+    width: min(1100px, 92%);
+    margin: 0 auto;
+}
+
+/* ---------- 图标（SVG 雪碧图引用） ---------- */
+.zwt_ic {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;       /* 图标颜色跟随文字颜色 */
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.28em;
+    flex-shrink: 0;
+}
+
+/* ---------- 区块标题 ---------- */
+.zwt_sec-head { text-align: center; margin-bottom: 40px; }
+
+.zwt_sec-head .zwt_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--zwt_red);
+    font-size: 13px;
+    letter-spacing: .35em;
+}
+
+.zwt_sec-head .zwt_eyebrow::before,
+.zwt_sec-head .zwt_eyebrow::after {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: var(--zwt_gold);
+}
+
+.zwt_sec-head h2 {
+    margin-top: 10px;
+    font-family: "STKaiti", "KaiTi", "SimSun", serif;
+    font-size: clamp(26px, 4vw, 36px);
+    letter-spacing: .12em;
+    color: var(--zwt_ink);
+}
+
+.zwt_sec-head p {
+    max-width: 620px;
+    margin: 10px auto 0;
+    color: var(--zwt_sub);
+    font-size: 14px;
+}
+
+/* ---------- 按钮 ---------- */
+.zwt_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 30px;
+    border: 2px solid var(--zwt_red);
+    background: var(--zwt_red);
+    color: #fff8ec;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.zwt_btn:hover {
+    background: var(--zwt_red-light);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(158, 43, 37, .35);
+}
+
+.zwt_btn_ghost {
+    border-color: var(--zwt_gold);
+    background: transparent;
+    color: var(--zwt_gold);
+}
+
+.zwt_btn_ghost:hover {
+    background: rgba(217, 164, 65, .15);
+    box-shadow: 0 10px 22px rgba(217, 164, 65, .25);
+}
+
+/* ---------- 卡片基类 ---------- */
+.zwt_card {
+    background: #fffdf8;
+    border: 1px solid #e6dac2;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.zwt_card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--zwt_shadow);
+}
+
+/* ---------- 页脚 ---------- */
+.zwt_footer {
+    padding: 44px 0 30px;
+    background: #241d19;
+    color: #b9a99a;
+    font-size: 13px;
+    text-align: center;
+}
+
+.zwt_footer .zwt_foot-name {
+    margin-top: 8px;
+    color: var(--zwt_gold);
+    letter-spacing: .2em;
+}
+
+.zwt_footer .zwt_foot-links {
+    display: flex;
+    justify-content: center;
+    gap: 26px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.zwt_footer .zwt_foot-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color .2s ease;
+}
+
+.zwt_footer .zwt_foot-links a:hover { color: var(--zwt_gold); }
+
+/* ---------- 回到顶部 ---------- */
+.zwt_topBtn {
+    position: fixed;
+    right: 26px;
+    bottom: 30px;
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid var(--zwt_gold);
+    border-radius: 50%;
+    background: rgba(158, 43, 37, .92);
+    color: #ffe9bd;
+    font-size: 20px;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition: all .3s ease;
+}
+
+.zwt_topBtn.zwt_show {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.zwt_topBtn:hover { background: var(--zwt_red-light); }
