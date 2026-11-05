@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<!--
+    功能名称：智慧文旅全国数据大屏（Three.js/ECharts · 本例用 ECharts）
+    作者：赵婉彤（学号 524，类名前缀 zwt_ 为姓名缩写）
+    建立时间：2026-11-05
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-8 · 智慧文旅数据大屏 - 524 赵婉彤</title>
+    <!-- 本地引入 ECharts 与中国地图数据（已下载到 cdn 目录，不依赖外网） -->
+    <script src="cdn/echarts.min.js"></script>
+    <script src="cdn/china.js"></script>
+    <style>
+        :root {
+            --zwt_bg: #071224;
+            --zwt_panel: rgba(14, 34, 62, .72);
+            --zwt_line: rgba(64, 144, 255, .28);
+            --zwt_cyan: #35d0ff;
+            --zwt_gold: #ffc94d;
+            --zwt_txt: #d7e7ff;
+            --zwt_sub: #7d9cc7;
+        }
+
+        * { box-sizing: border-box; margin: 0; }
+
+        body {
+            height: 100vh;
+            padding: 10px;
+            background:
+                radial-gradient(ellipse at 50% -10%, #123a6b 0%, transparent 55%),
+                radial-gradient(ellipse at 8% 100%, #0d2b50 0%, transparent 45%),
+                var(--zwt_bg);
+            color: var(--zwt_txt);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            overflow: hidden;
+        }
+
+        .zwt_screen {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 10px;
+        }
+
+        /* ---------- 顶部标题栏 ---------- */
+        .zwt_header {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+            height: 64px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(20, 50, 92, .35), rgba(20, 50, 92, .75), rgba(20, 50, 92, .35));
+        }
+
+        .zwt_header h1 {
+            font-size: 26px;
+            letter-spacing: .3em;
+            background: linear-gradient(180deg, #ffffff, var(--zwt_cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .zwt_header .zwt_time {
+            position: absolute;
+            right: 20px;
+            color: var(--zwt_cyan);
+            font-size: 14px;
+            letter-spacing: .08em;
+        }
+
+        .zwt_header .zwt_author {
+            position: absolute;
+            left: 20px;
+            color: var(--zwt_sub);
+            font-size: 13px;
+            letter-spacing: .06em;
+        }
+
+        /* ---------- 三列主体 ---------- */
+        .zwt_main {
+            display: flex;
+            flex: 1;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        .zwt_col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 25%;
+            min-height: 0;
+        }
+
+        .zwt_col.zwt_center { width: 50%; }
+
+        .zwt_panel {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            border: 1px solid var(--zwt_line);
+            border-radius: 10px;
+            background: var(--zwt_panel);
+            box-shadow: inset 0 0 26px rgba(53, 208, 255, .06);
+        }
+
+        .zwt_panel-hd {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: none;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--zwt_line);
+            font-size: 15px;
+            letter-spacing: .12em;
+        }
+
+        .zwt_panel-hd::before {
+            content: "";
+            width: 4px;
+            height: 15px;
+            border-radius: 2px;
+            background: var(--zwt_cyan);
+            box-shadow: 0 0 8px var(--zwt_cyan);
+        }
+
+        .zwt_panel-hd small {
+            margin-left: auto;
+            color: var(--zwt_sub);
+            font-size: 11px;
+        }
+
+        .zwt_chart {
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* 中列地图区更高 */
+        .zwt_panel.zwt_map-panel { flex: 1.9; }
+
+        /* 底部数据滚动条 */
+        .zwt_footer {
+            display: flex;
+            justify-content: space-around;
+            flex: none;
+            height: 52px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 10px;
+            background: var(--zwt_panel);
+        }
+
+        .zwt_kpi {
+            align-self: center;
+            text-align: center;
+        }
+
+        .zwt_kpi strong {
+            display: block;
+            color: var(--zwt_gold);
+            font-size: 20px;
+            font-family: Consolas, monospace;
+        }
+
+        .zwt_kpi span { color: var(--zwt_sub); font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="zwt_screen">
+        <!-- ===== 顶部标题栏 ===== -->
+        <header class="zwt_header">
+            <span class="zwt_author">学号 524 · 赵婉彤 · 高级网页设计</span>
+            <h1>智慧文旅 · 全国实时数据大屏</h1>
+            <span class="zwt_time zwt_clock">--</span>
+        </header>
+
+        <!-- ===== 三列主体 ===== -->
+        <div class="zwt_main">
+            <!-- 左列 -->
+            <div class="zwt_col">
+                <div class="zwt_panel">
+                    <div class="zwt_panel-hd">各省份游客量 <small>单位：万人次</small></div>
+                    <div class="zwt_chart zwt_provChart"></div>
+                </div>
+                <div class="zwt_panel">
+                    <div class="zwt_panel-hd">客流渠道占比</div>
+                    <div class="zwt_chart zwt_pieChart"></div>
+                </div>
+            </div>
+
+            <!-- 中列：上地图下趋势 -->
+            <div class="zwt_col zwt_center">
+                <div class="zwt_panel zwt_map-panel">
+                    <div class="zwt_panel-hd">全国游客分布与迁徙 <small>涟漪点为热门城市</small></div>
+                    <div class="zwt_chart zwt_mapChart"></div>
+                </div>
+                <div class="zwt_panel">
+                    <div class="zwt_panel-hd">24 小时客流趋势 <small>今日 vs 昨日</small></div>
+                    <div class="zwt_chart zwt_lineChart"></div>
+                </div>
+            </div>
+
+            <!-- 右列 -->
+            <div class="zwt_col">
+                <div class="zwt_panel">
+                    <div class="zwt_panel-hd">服务满意度</div>
+                    <div class="zwt_chart zwt_gaugeChart"></div>
+                </div>
+                <div class="zwt_panel">
+                    <div class="zwt_panel-hd">服务质量雷达</div>
+                    <div class="zwt_chart zwt_radarChart"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 底部 KPI ===== -->
+        <footer class="zwt_footer">
+            <div class="zwt_kpi"><strong>1,286,540</strong><span>今日入园人次</span></div>
+            <div class="zwt_kpi"><strong>96.4%</strong><span>门票核销率</span></div>
+            <div class="zwt_kpi"><strong>328</strong><span>在园旅行团</span></div>
+            <div class="zwt_kpi"><strong>42.6 分钟</strong><span>平均停留时长</span></div>
+            <div class="zwt_kpi"><strong>99.98%</strong><span>系统可用性</span></div>
+        </footer>
+    </div>
+
+    <script>
+        // 大屏配色
+        var zwt_cyan = '#35d0ff';
+        var zwt_gold = '#ffc94d';
+        var zwt_axis = {
+            axisLine: { lineStyle: { color: 'rgba(64,144,255,.4)' } },
+            axisLabel: { color: '#7d9cc7', fontSize: 11 },
+            splitLine: { lineStyle: { color: 'rgba(64,144,255,.12)' } }
+        };
+        var zwt_charts = [];
+
+        function zwt_make(zwt_cls, zwt_option) {
+            var zwt_chart = echarts.init(document.querySelector(zwt_cls));
+            zwt_chart.setOption(zwt_option);
+            zwt_charts.push(zwt_chart);
+            return zwt_chart;
+        }
+
+        // ===== 中上 · 中国地图（地理信息） =====
+        zwt_make('.zwt_mapChart', {
+            tooltip: { trigger: 'item' },
+            visualMap: {
+                min: 0, max: 900,
+                left: 16, bottom: 16,
+                text: ['高', '低'],
+                calculable: true,
+                textStyle: { color: '#7d9cc7' },
+                inRange: { color: ['#0e2a4e', '#1866b0', '#35d0ff', '#ffc94d'] }
+            },
+            geo: {
+                map: 'china',
+                roam: true,
+                layoutCenter: ['50%', '52%'],
+                layoutSize: '92%',
+                itemStyle: { areaColor: '#0e2a4e', borderColor: '#3f8fe0' },
+                emphasis: { label: { color: '#fff' }, itemStyle: { areaColor: '#2a7bd4' } }
+            },
+            series: [
+                {
+                    name: '游客量（万）',
+                    type: 'map',
+                    map: 'china',
+                    geoIndex: 0,
+                    data: [
+                        { name: '北京', value: 876 }, { name: '上海', value: 742 },
+                        { name: '广东', value: 905 }, { name: '四川', value: 683 },
+                        { name: '陕西', value: 512 }, { name: '浙江', value: 634 },
+                        { name: '江苏', value: 587 }, { name: '云南', value: 498 },
+                        { name: '湖南', value: 421 }, { name: '河南', value: 389 },
+                        { name: '福建', value: 356 }, { name: '山东', value: 442 },
+                        { name: '湖北', value: 365 }, { name: '重庆', value: 331 },
+                        { name: '贵州', value: 298 }, { name: '安徽', value: 276 },
+                        { name: '山西', value: 243 }, { name: '辽宁', value: 221 },
+                        { name: '江西', value: 214 }, { name: '广西', value: 258 },
+                        { name: '海南', value: 198 }, { name: '甘肃', value: 176 },
+                        { name: '河北', value: 232 }, { name: '吉林', value: 158 },
+                        { name: '黑龙江', value: 143 }, { name: '内蒙古', value: 167 },
+                        { name: '宁夏', value: 112 }, { name: '青海', value: 96 },
+                        { name: '新疆', value: 138 }, { name: '西藏', value: 84 },
+                        { name: '天津', value: 187 }, { name: '台湾', value: 121 },
+                        { name: '香港', value: 104 }, { name: '澳门', value: 88 }
+                    ]
+                },
+                {
+                    name: '热门城市',
+                    type: 'effectScatter',
+                    coordinateSystem: 'geo',
+                    symbolSize: 9,
+                    rippleEffect: { brushType: 'stroke', scale: 3.2 },
+                    label: {
+                        show: true, position: 'right',
+                        formatter: '{b}', color: '#d7e7ff', fontSize: 11
+                    },
+                    itemStyle: { color: zwt_gold, shadowBlur: 10, shadowColor: zwt_gold },
+                    data: [
+                        { name: '北京', value: [116.41, 39.9, 876] },
+                        { name: '上海', value: [121.47, 31.23, 742] },
+                        { name: '广州', value: [113.26, 23.13, 905] },
+                        { name: '成都', value: [104.07, 30.57, 683] },
+                        { name: '西安', value: [108.94, 34.34, 512] },
+                        { name: '杭州', value: [120.15, 30.27, 634] }
+                    ]
+                },
+                {
+                    name: '游客迁徙',
+                    type: 'lines',
+                    coordinateSystem: 'geo',
+                    zlevel: 2,
+                    effect: { show: true, period: 4.5, trailLength: 0.35, symbol: 'arrow', color: '#fff' },
+                    lineStyle: { color: zwt_cyan, width: 1.4, opacity: 0.55, curveness: 0.3 },
+                    data: [
+                        { coords: [[113.26, 23.13], [116.41, 39.9]] },
+                        { coords: [[121.47, 31.23], [116.41, 39.9]] },
+                        { coords: [[104.07, 30.57], [108.94, 34.34]] },
+                        { coords: [[120.15, 30.27], [104.07, 30.57]] },
+                        { coords: [[116.41, 39.9], [121.47, 31.23]] },
+                        { coords: [[108.94, 34.34], [113.26, 23.13]] }
+                    ]
+                }
+            ]
+        });
+
+        // ===== 左上 · 各省份游客量条形图 =====
+        zwt_make('.zwt_provChart', {
+            tooltip: {},
+            grid: { left: 66, right: 26, top: 8, bottom: 24 },
+            xAxis: { type: 'value', axisLabel: zwt_axis.axisLabel, splitLine: zwt_axis.splitLine },
+            yAxis: {
+                type: 'category',
+                data: ['新疆', '甘肃', '黑龙江', '辽宁', '山西', '云南', '陕西', '四川'],
+                axisLine: zwt_axis.axisLine, axisLabel: zwt_axis.axisLabel
+            },
+            series: [{
+                type: 'bar',
+                barWidth: 12,
+                data: [138, 176, 143, 221, 243, 498, 512, 683],
+                itemStyle: {
+                    borderRadius: 6,
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: '#1866b0' },
+                        { offset: 1, color: zwt_cyan }
+                    ])
+                },
+                label: { show: true, position: 'right', color: '#9fc1e8', fontSize: 11 }
+            }]
+        });
+
+        // ===== 左下 · 客流渠道环形饼图 =====
+        zwt_make('.zwt_pieChart', {
+            tooltip: { trigger: 'item' },
+            legend: { bottom: 6, textStyle: { color: '#7d9cc7', fontSize: 11 }, itemWidth: 12, itemHeight: 8 },
+            series: [{
+                type: 'pie',
+                radius: ['42%', '66%'],
+                center: ['50%', '44%'],
+                label: { color: '#9fc1e8', fontSize: 11, formatter: '{b} {d}%' },
+                itemStyle: { borderColor: '#0a1a30', borderWidth: 2 },
+                data: [
+                    { name: '线上预约', value: 46 },
+                    { name: 'OTA 平台', value: 24 },
+                    { name: '现场购票', value: 16 },
+                    { name: '旅行社', value: 14 }
+                ],
+                color: [zwt_cyan, '#4d8bff', zwt_gold, '#8b6bff']
+            }]
+        });
+
+        // ===== 中下 · 24 小时客流趋势 =====
+        zwt_make('.zwt_lineChart', {
+            tooltip: { trigger: 'axis' },
+            legend: { top: 2, right: 10, textStyle: { color: '#7d9cc7', fontSize: 11 }, itemWidth: 14, itemHeight: 8 },
+            grid: { left: 40, right: 20, top: 30, bottom: 26 },
+            xAxis: {
+                type: 'category', boundaryGap: false,
+                data: ['0时', '2时', '4时', '6时', '8时', '10时', '12时', '14时', '16时', '18时', '20时', '22时'],
+                axisLine: zwt_axis.axisLine, axisLabel: zwt_axis.axisLabel
+            },
+            yAxis: { type: 'value', axisLabel: zwt_axis.axisLabel, splitLine: zwt_axis.splitLine },
+            series: [
+                {
+                    name: '今日', type: 'line', smooth: true, symbol: 'none',
+                    lineStyle: { width: 2.5, color: zwt_cyan },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(53,208,255,.4)' },
+                            { offset: 1, color: 'rgba(53,208,255,0)' }
+                        ])
+                    },
+                    data: [120, 60, 30, 180, 620, 980, 860, 910, 1050, 780, 420, 180]
+                },
+                {
+                    name: '昨日', type: 'line', smooth: true, symbol: 'none',
+                    lineStyle: { width: 1.6, color: zwt_gold, type: 'dashed' },
+                    data: [110, 55, 26, 150, 540, 860, 790, 840, 960, 700, 380, 160]
+                }
+            ]
+        });
+
+        // ===== 右上 · 满意度仪表盘 =====
+        zwt_make('.zwt_gaugeChart', {
+            series: [
+                {
+                    type: 'gauge',
+                    center: ['50%', '58%'],
+                    radius: '86%',
+                    startAngle: 210, endAngle: -30,
+                    min: 0, max: 100,
+                    progress: { show: true, width: 12, itemStyle: { color: zwt_cyan } },
+                    axisLine: { lineStyle: { width: 12, color: [[1, 'rgba(64,144,255,.18)']] } },
+                    axisTick: { show: false },
+                    splitLine: { length: 6, distance: -18, lineStyle: { color: '#3f6ea8' } },
+                    axisLabel: { color: '#5d7ba6', distance: -2, fontSize: 10 },
+                    pointer: { show: false },
+                    anchor: { show: false },
+                    title: { show: true, offsetCenter: [0, '32%'], color: '#7d9cc7', fontSize: 13 },
+                    detail: {
+                        valueAnimation: true, offsetCenter: [0, 0],
+                        color: '#ffffff', fontSize: 30, fontWeight: 'bold',
+                        formatter: '{value}分'
+                    },
+                    data: [{ value: 96, name: '综合满意度' }]
+                }
+            ]
+        });
+
+        // ===== 右下 · 服务质量雷达 =====
+        zwt_make('.zwt_radarChart', {
+            tooltip: {},
+            legend: { bottom: 4, textStyle: { color: '#7d9cc7', fontSize: 11 }, itemWidth: 12, itemHeight: 8 },
+            radar: {
+                center: ['50%', '46%'],
+                radius: '62%',
+                indicator: [
+                    { name: '导览服务', max: 100 }, { name: '购票便捷', max: 100 },
+                    { name: '环境卫生', max: 100 }, { name: '餐饮配套', max: 100 },
+                    { name: '交通便利', max: 100 }, { name: '安保应急', max: 100 }
+                ],
+                axisName: { color: '#9fc1e8', fontSize: 11 },
+                splitLine: { lineStyle: { color: 'rgba(64,144,255,.2)' } },
+                splitArea: { areaStyle: { color: ['rgba(64,144,255,.04)', 'transparent'] } },
+                axisLine: { lineStyle: { color: 'rgba(64,144,255,.25)' } }
+            },
+            series: [{
+                type: 'radar',
+                data: [
+                    {
+                        name: '本月', value: [94, 97, 92, 84, 88, 95],
+                        lineStyle: { color: zwt_cyan, width: 2 },
+                        itemStyle: { color: zwt_cyan },
+                        areaStyle: { color: 'rgba(53,208,255,.25)' }
+                    },
+                    {
+                        name: '上月', value: [90, 93, 89, 80, 85, 91],
+                        lineStyle: { color: zwt_gold, width: 1.6, type: 'dashed' },
+                        itemStyle: { color: zwt_gold },
+                        areaStyle: { color: 'rgba(255,201,77,.12)' }
+                    }
+                ]
+            }]
+        });
+
+        // ===== 顶部时钟 =====
+        function zwt_tick() {
+            var zwt_d = new Date();
+            var zwt_p = function (zwt_n) { return zwt_n < 10 ? '0' + zwt_n : '' + zwt_n; };
+            document.querySelector('.zwt_clock').textContent =
+                zwt_d.getFullYear() + '-' + zwt_p(zwt_d.getMonth() + 1) + '-' + zwt_p(zwt_d.getDate()) +
+                '  ' + zwt_p(zwt_d.getHours()) + ':' + zwt_p(zwt_d.getMinutes()) + ':' + zwt_p(zwt_d.getSeconds());
+        }
+        zwt_tick();
+        setInterval(zwt_tick, 1000);
+
+        // 自适应
+        window.addEventListener('resize', function () {
+            for (var zwt_i = 0; zwt_i < zwt_charts.length; zwt_i++) zwt_charts[zwt_i].resize();
+        });
+    </script>
+</body>
+</html>
