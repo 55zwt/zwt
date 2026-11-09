@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-09 | 大模型：GLM-5.3-Flash
+    功能：数据库连接测试页 —— 输入用户名密码请求后端 /api/zhao/db-test，
+          成功与错误均有页面提示，并输出到浏览器控制台
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库连接测试 · 故宫文创在线商城 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_red: #9e2b25;
+            --zhao_gold: #d9a441;
+            --zhao_paper: #f6f0e4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            color: var(--zhao_paper);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: radial-gradient(ellipse at 50% -20%, #5c1712 0%, #35100d 45%, #200a08 100%);
+        }
+
+        .zhao_card {
+            width: min(460px, 100%);
+            padding: 34px 36px;
+            border: 1px solid rgba(217, 164, 65, .45);
+            border-radius: 16px;
+            background: rgba(43, 20, 16, .6);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+        }
+
+        .zhao_card h1 {
+            font-size: 1.3rem;
+            letter-spacing: .14em;
+            text-align: center;
+            color: var(--zhao_gold);
+        }
+
+        .zhao_card .zhao_sub {
+            margin: 10px 0 24px;
+            color: rgba(246, 240, 228, .55);
+            font-size: .85rem;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .zhao_field {
+            margin-bottom: 16px;
+        }
+
+        .zhao_field label {
+            display: block;
+            margin-bottom: 6px;
+            color: rgba(246, 240, 228, .8);
+            font-size: .88rem;
+            letter-spacing: .1em;
+        }
+
+        .zhao_field input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid rgba(217, 164, 65, .35);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, .28);
+            color: var(--zhao_paper);
+            font-size: .95rem;
+            outline: none;
+            transition: border-color .2s ease;
+        }
+
+        .zhao_field input:focus { border-color: var(--zhao_gold); }
+
+        .zhao_field .zhao_hint {
+            margin-top: 5px;
+            color: rgba(246, 240, 228, .4);
+            font-size: .75rem;
+        }
+
+        .zhao_submit {
+            width: 100%;
+            margin-top: 6px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #e8b95a, var(--zhao_gold));
+            color: #3a1508;
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: .25em;
+            cursor: pointer;
+            transition: transform .2s ease, filter .2s ease;
+        }
+
+        .zhao_submit:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .zhao_submit:disabled { filter: grayscale(.6); cursor: wait; }
+
+        /* 结果提示区 */
+        .zhao_result {
+            display: none;
+            margin-top: 20px;
+            padding: 14px 16px;
+            border-radius: 8px;
+            font-size: .88rem;
+            line-height: 1.7;
+            word-break: break-all;
+        }
+
+        .zhao_result.zhao_ok {
+            display: block;
+            border: 1px solid rgba(94, 201, 129, .5);
+            background: rgba(94, 201, 129, .12);
+            color: #9fe3b4;
+        }
+
+        .zhao_result.zhao_err {
+            display: block;
+            border: 1px solid rgba(232, 106, 90, .5);
+            background: rgba(232, 106, 90, .12);
+            color: #f3ae9f;
+        }
+
+        .zhao_back {
+            display: block;
+            margin-top: 22px;
+            text-align: center;
+            color: rgba(246, 240, 228, .5);
+            font-size: .82rem;
+            text-decoration: none;
+        }
+
+        .zhao_back:hover { color: var(--zhao_gold); }
+    </style>
+</head>
+<body>
+    <div class="zhao_card">
+        <h1>数据库连接测试</h1>
+        <p class="zhao_sub">输入 MySQL 的用户名与密码，由后端尝试连接数据库。<br>留空则使用 backend/.env 中配置的默认账号。</p>
+
+        <form class="zhao_form" id="zhao_form">
+            <div class="zhao_field">
+                <label for="zhao_user">用户名</label>
+                <input type="text" id="zhao_user" name="username" placeholder="例如 root" autocomplete="off">
+            </div>
+            <div class="zhao_field">
+                <label for="zhao_pass">密码</label>
+                <input type="password" id="zhao_pass" name="password" placeholder="请输入数据库密码">
+                <p class="zhao_hint">密码仅用于本次连接请求，不会保存。</p>
+            </div>
+            <button class="zhao_submit" type="submit" id="zhao_btn">测 试 连 接</button>
+        </form>
+
+        <div class="zhao_result" id="zhao_result"></div>
+
+        <a class="zhao_back" href="index.html">← 返回项目首页</a>
+    </div>
+
+    <script>
+        var zhao_form = document.getElementById('zhao_form');
+        var zhao_result = document.getElementById('zhao_result');
+        var zhao_btn = document.getElementById('zhao_btn');
+
+        zhao_form.addEventListener('submit', function (zhao_e) {
+            zhao_e.preventDefault();
+            var zhao_user = document.getElementById('zhao_user').value.trim();
+            var zhao_pass = document.getElementById('zhao_pass').value;
+
+            zhao_btn.disabled = true;
+            zhao_btn.textContent = '连 接 中 ...';
+            zhao_result.className = 'zhao_result';
+
+            fetch('/api/zhao/db-test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: zhao_user, password: zhao_pass })
+            })
+            .then(function (zhao_res) { return zhao_res.json(); })
+            .then(function (zhao_data) {
+                // 服务器返回的数据输出到浏览器控制台
+                console.log('[zhao_接口返回]', zhao_data);
+
+                if (zhao_data.code === 0) {
+                    zhao_result.className = 'zhao_result zhao_ok';
+                    zhao_result.innerHTML = '✔ ' + zhao_data.msg + '<br>' +
+                        '主机：' + zhao_data.data.host +
+                        '　数据库：' + zhao_data.data.database +
+                        '　用户：' + zhao_data.data.user +
+                        '<br>MySQL 版本：' + zhao_data.data.version +
+                        '　现有数据表：' + zhao_data.data.tableCount + ' 张';
+                } else {
+                    zhao_result.className = 'zhao_result zhao_err';
+                    // 错误信息输出到浏览器控制台
+                    console.error('[zhao_连接失败]', zhao_data.msg);
+                    zhao_result.innerHTML = '✘ ' + zhao_data.msg;
+                }
+            })
+            .catch(function (zhao_err) {
+                // 网络异常等错误信息输出到浏览器控制台
+                console.error('[zhao_请求异常]', zhao_err);
+                zhao_result.className = 'zhao_result zhao_err';
+                zhao_result.innerHTML = '✘ 请求异常：' + zhao_err.message + '（请确认后端已启动，端口 524）';
+            })
+            .finally(function () {
+                zhao_btn.disabled = false;
+                zhao_btn.textContent = '测 试 连 接';
+            });
+        });
+    </script>
+</body>
+</html>
