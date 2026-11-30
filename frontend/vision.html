@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-16 | 大模型：Qwen/Qwen3-VL-8B-Instruct | 自选题目：识图功能
+    功能：上传图片返回图片内容 —— 选择本地图片（jpg/png/webp）调用后端 /api/zhao/vision/upload，
+          后端将图片转 base64 发给硅基流动多模态 VL 模型，返回图片内容描述并存入 MySQL；
+          页面支持图片预览、结果展示与历史记录；
+          发送给 LLM 的提示词与 LLM 返回的数据在浏览器控制台与服务端控制台均输出
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM 智能识图 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_ink: #1c2740;
+            --zhao_sub: #6b7a95;
+            --zhao_line: #dde5f0;
+            --zhao_blue: #2f6fed;
+            --zhao_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page { width: min(920px, 100%); margin: 0 auto; }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_head h1 { font-size: clamp(1.3rem, 3.4vw, 1.8rem); letter-spacing: .06em; }
+
+        .zhao_head p { margin-top: 8px; color: var(--zhao_sub); font-size: .92rem; }
+
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(47, 111, 237, .45);
+            border-radius: 10px;
+            background: rgba(47, 111, 237, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label { color: var(--zhao_blue); font-weight: bold; letter-spacing: .1em; }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        /* 上传模块 */
+        .zhao_upload {
+            margin-top: 22px;
+            padding: 24px 30px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_sec-title {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+            margin-bottom: 14px;
+        }
+
+        .zhao_upload-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+        .zhao_file-name { color: var(--zhao_sub); font-size: .88rem; }
+
+        .zhao_btn {
+            padding: 9px 24px;
+            border: none;
+            border-radius: 10px;
+            background: var(--zhao_blue);
+            color: #ffffff;
+            font-size: .9rem;
+            letter-spacing: .1em;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .zhao_btn:hover { background: #1f5ad6; }
+        .zhao_btn:active { transform: scale(.97); }
+        .zhao_btn:disabled { background: #9db4dd; cursor: not-allowed; }
+
+        .zhao_btn.zhao_ghost {
+            background: #ffffff;
+            color: var(--zhao_blue);
+            border: 1px solid var(--zhao_blue);
+        }
+
+        .zhao_btn.zhao_ghost:hover { background: rgba(47, 111, 237, .08); }
+
+        .zhao_btn.zhao_danger {
+            background: #ffffff;
+            color: #b03030;
+            border: 1px solid #e4a3a3;
+            padding: 4px 14px;
+            font-size: .8rem;
+        }
+
+        .zhao_btn.zhao_danger:hover { background: #fdecec; }
+
+        .zhao_upload-tip { margin-top: 12px; color: var(--zhao_sub); font-size: .82rem; }
+
+        .zhao_upload-status {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: .86rem;
+            display: none;
+        }
+
+        .zhao_upload-status.zhao_ok { display: block; background: #e9f7ee; border: 1px solid #b4dfc3; color: #1e7a43; }
+        .zhao_upload-status.zhao_fail { display: block; background: #fdecec; border: 1px solid #f3b6b6; color: #b03030; }
+
+        /* 预览 + 结果 */
+        .zhao_result {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            padding: 24px 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 26px;
+        }
+
+        .zhao_preview-wrap { flex: none; width: 300px; }
+
+        .zhao_preview-wrap img {
+            width: 100%;
+            max-height: 320px;
+            object-fit: contain;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #f8fafd;
+        }
+
+        .zhao_result-main { flex: 1; min-width: 260px; }
+
+        .zhao_result-meta { color: var(--zhao_sub); font-size: .82rem; margin-bottom: 10px; word-break: break-all; }
+
+        .zhao_result-text {
+            padding: 14px 18px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #f8fafd;
+            font-size: .92rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* 历史记录 */
+        .zhao_history {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            overflow: hidden;
+        }
+
+        .zhao_history-title {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--zhao_line);
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+        }
+
+        .zhao_rec {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--zhao_line);
+        }
+
+        .zhao_rec:last-child { border-bottom: none; }
+
+        .zhao_rec-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+            font-size: .88rem;
+        }
+
+        .zhao_rec-head b { word-break: break-all; }
+
+        .zhao_rec-meta { color: var(--zhao_sub); font-size: .78rem; }
+
+        .zhao_rec-text { color: var(--zhao_ink); font-size: .86rem; white-space: pre-wrap; word-break: break-word; }
+
+        .zhao_empty { padding: 26px; text-align: center; color: var(--zhao_sub); font-size: .88rem; }
+
+        footer { margin-top: 30px; color: var(--zhao_sub); font-size: 12px; text-align: center; letter-spacing: .12em; }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>LLM 智能识图（自选题目：上传图片返回图片内容）</h1>
+            <p>选择本地图片上传，后端将图片转为 base64 随多模态消息调用硅基流动视觉模型（Qwen/Qwen3-VL-8B-Instruct），返回图片内容的中文描述并保存记录。发送给 LLM 的提示词与 LLM 返回的数据在浏览器控制台与服务端控制台均输出（F12 查看）。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">识图接口</span>
+                <code>POST /api/zhao/vision/upload</code>
+                <span class="zhao_label">记录接口</span>
+                <code>GET /api/zhao/vision/records</code>
+            </div>
+        </header>
+
+        <!-- 上传模块 -->
+        <section class="zhao_upload">
+            <div class="zhao_sec-title">上传图片并智能识图</div>
+            <div class="zhao_upload-bar">
+                <button class="zhao_btn zhao_ghost" id="zhao_pick" type="button">选择图片</button>
+                <span class="zhao_file-name" id="zhao_file_name">未选择图片（支持 .jpg / .png / .webp，不超过 5MB）</span>
+                <button class="zhao_btn" id="zhao_upload_btn" type="button" disabled>上传并识图</button>
+            </div>
+            <div class="zhao_upload-status" id="zhao_status"></div>
+            <p class="zhao_upload-tip">提示：项目根目录 vision_docs/ 下已准备测试图片「识图测试图片.png」，可直接选用上传。</p>
+            <input type="file" id="zhao_file" accept=".jpg,.jpeg,.png,.webp" hidden>
+        </section>
+
+        <!-- 预览 + 识图结果 -->
+        <section class="zhao_result" id="zhao_result_sec" style="display:none;">
+            <div class="zhao_preview-wrap">
+                <div class="zhao_sec-title">图片预览</div>
+                <img id="zhao_preview" src="" alt="图片预览">
+            </div>
+            <div class="zhao_result-main">
+                <div class="zhao_sec-title">LLM 识别结果</div>
+                <div class="zhao_result-meta" id="zhao_result_meta"></div>
+                <div class="zhao_result-text" id="zhao_result_text"></div>
+            </div>
+        </section>
+
+        <!-- 历史记录 -->
+        <section class="zhao_history">
+            <div class="zhao_history-title">识图历史记录（<span id="zhao_total">0</span> 条）</div>
+            <div id="zhao_rec_list"><div class="zhao_empty">加载中…</div></div>
+        </section>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        (function () {
+            var zhao_api = '/api/zhao/vision';
+
+            var zhao_file_input = document.getElementById('zhao_file');
+            var zhao_file_name = document.getElementById('zhao_file_name');
+            var zhao_pick_btn = document.getElementById('zhao_pick');
+            var zhao_upload_btn = document.getElementById('zhao_upload_btn');
+            var zhao_status = document.getElementById('zhao_status');
+            var zhao_result_sec = document.getElementById('zhao_result_sec');
+            var zhao_preview = document.getElementById('zhao_preview');
+            var zhao_result_meta = document.getElementById('zhao_result_meta');
+            var zhao_result_text = document.getElementById('zhao_result_text');
+            var zhao_rec_list = document.getElementById('zhao_rec_list');
+            var zhao_total_el = document.getElementById('zhao_total');
+
+            function zhao_show_status(zhao_text, zhao_ok) {
+                zhao_status.textContent = zhao_text;
+                zhao_status.className = 'zhao_upload-status ' + (zhao_ok ? 'zhao_ok' : 'zhao_fail');
+            }
+
+            // 渲染识图结果区
+            function zhao_render_result(zhao_record, zhao_result, zhao_dataURL) {
+                if (zhao_dataURL) zhao_preview.src = zhao_dataURL;
+                zhao_result_meta.textContent = '文件：' + zhao_record.zhao_name + '｜大小：' + (zhao_record.zhao_size / 1024).toFixed(1) + ' KB｜模型：' + zhao_record.zhao_model;
+                zhao_result_text.textContent = zhao_result;
+                zhao_result_sec.style.display = 'flex';
+            }
+
+            // 加载识图历史记录
+            function zhao_load_records() {
+                fetch(zhao_api + '/records')
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【识图记录列表接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        var zhao_list = zhao_json.data.list || [];
+                        zhao_total_el.textContent = zhao_list.length;
+                        zhao_rec_list.innerHTML = '';
+                        if (!zhao_list.length) {
+                            zhao_rec_list.innerHTML = '<div class="zhao_empty">暂无识图记录</div>';
+                            return;
+                        }
+                        zhao_list.forEach(function (zhao_r) {
+                            var zhao_div = document.createElement('div');
+                            zhao_div.className = 'zhao_rec';
+                            zhao_div.innerHTML =
+                                '<div class="zhao_rec-head"><b>' + zhao_r.zhao_name + '</b>' +
+                                '<span class="zhao_rec-meta">' + new Date(zhao_r.zhao_created_at).toLocaleString('zh-CN') + '</span>' +
+                                '<button class="zhao_btn zhao_danger" data-id="' + zhao_r.zhao_id + '">删除</button></div>' +
+                                '<div class="zhao_rec-text">' + zhao_r.zhao_result + '</div>';
+                            zhao_rec_list.appendChild(zhao_div);
+                        });
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【识图记录获取失败】', zhao_err);
+                        zhao_rec_list.innerHTML = '<div class="zhao_empty">识图记录获取失败</div>';
+                    });
+            }
+
+            // 删除记录（事件委托）
+            zhao_rec_list.addEventListener('click', function (zhao_e) {
+                if (!zhao_e.target.classList.contains('zhao_danger')) return;
+                var zhao_id = zhao_e.target.getAttribute('data-id');
+                if (!confirm('确定删除该识图记录吗？')) return;
+                fetch(zhao_api + '/records/' + zhao_id, { method: 'DELETE' })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【删除识图记录接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        zhao_load_records();
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【删除识图记录失败】', zhao_err);
+                        zhao_show_status('删除失败：' + zhao_err.message, false);
+                    });
+            });
+
+            // 选择图片：本地预览
+            zhao_pick_btn.addEventListener('click', function () { zhao_file_input.click(); });
+            zhao_file_input.addEventListener('change', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (!zhao_f) return;
+                zhao_file_name.textContent = '已选择：' + zhao_f.name + '（' + (zhao_f.size / 1024).toFixed(1) + ' KB）';
+                zhao_upload_btn.disabled = false;
+                zhao_status.className = 'zhao_upload-status';
+                zhao_preview.src = URL.createObjectURL(zhao_f);
+                zhao_result_sec.style.display = 'flex';
+            });
+
+            // 上传并识图
+            zhao_upload_btn.addEventListener('click', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (!zhao_f) return;
+                var zhao_fd = new FormData();
+                zhao_fd.append('zhao_image', zhao_f);
+                zhao_upload_btn.disabled = true;
+                zhao_upload_btn.textContent = 'LLM 识图中…';
+                console.log('【上传的图片】', zhao_f.name, zhao_f.size, '字节');
+
+                fetch(zhao_api + '/upload', { method: 'POST', body: zhao_fd })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        // 接口返回的数据输出到控制台
+                        console.log('【识图接口返回的数据】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+
+                        // 发送给大模型与从大模型获得的数据输出到浏览器控制台
+                        console.log('【发送给大模型的数据（JSON，图片base64已截断）】', zhao_json.data.zhao_llm_prompt);
+                        console.log('【大模型获得的数据（JSON）】', zhao_json.data.zhao_llm_raw);
+
+                        zhao_show_status(zhao_json.msg, true);
+                        zhao_render_result(zhao_json.data.record, zhao_json.data.result, null);
+                        zhao_load_records();
+                        zhao_file_input.value = '';
+                        zhao_file_name.textContent = '未选择图片（支持 .jpg / .png / .webp，不超过 5MB）';
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【识图失败】', zhao_err);
+                        zhao_show_status('识图失败：' + zhao_err.message, false);
+                    })
+                    .finally(function () {
+                        zhao_upload_btn.disabled = false;
+                        zhao_upload_btn.textContent = '上传并识图';
+                    });
+            });
+
+            zhao_load_records();
+        })();
+    </script>
+</body>
+</html>

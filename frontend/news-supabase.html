@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<!--
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-23 | 大模型：GLM-5.3-Flash
+功能：新闻列表页（Supabase 版）—— 后台与数据库使用 Supabase（云端 PostgreSQL），
+      前端通过 supabase-js 直连 Data API 匿名只读查询 zhao_news 表；
+      supabase-js 已从 CDN 下载到本地 cdn/supabase.js，页面不依赖外网 CDN；
+      支持关键词搜索、分类筛选、分页浏览；连接信息见根目录 database.md
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新闻列表 · Supabase 版 - 赵婉彤 24001010524</title>
+    <script src="/works/cdn/supabase.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f4efe3;
+            color: #3c2314;
+        }
+        /* ---------- 页头 ---------- */
+        .zhao_header {
+            background: linear-gradient(135deg, #2b1a12, #57351c);
+            color: #f4e8cf;
+            padding: 34px 20px 28px;
+            text-align: center;
+        }
+        .zhao_header .zhao_badge {
+            display: inline-block; font-size: 12px; letter-spacing: .22em;
+            color: #d9a441; border: 1px solid rgba(217,164,65,.6);
+            padding: 5px 16px; border-radius: 999px; margin-bottom: 14px;
+        }
+        .zhao_header h1 { font-size: 26px; letter-spacing: .18em; margin-bottom: 8px; }
+        .zhao_header p { font-size: 13px; color: #c9b892; letter-spacing: .1em; }
+        .zhao_header .zhao_db {
+            margin-top: 12px; font-size: 12px; color: #a59273;
+        }
+        .zhao_header .zhao_db b { color: #1ea86b; }
+
+        /* ---------- 主体 ---------- */
+        .zhao_wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 40px; }
+
+        /* 工具栏 */
+        .zhao_toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        .zhao_search {
+            flex: 1; min-width: 220px; height: 40px;
+            border: 1px solid #d8c9a8; border-radius: 10px;
+            padding: 0 14px; font-size: 14px; outline: none;
+            background: #fffdf7; color: #3c2314;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .zhao_search:focus { border-color: #c8791e; box-shadow: 0 0 0 3px rgba(200,121,30,.15); }
+        .zhao_btn {
+            height: 40px; padding: 0 22px; border: none; border-radius: 10px; cursor: pointer;
+            font-size: 14px; letter-spacing: .1em; color: #fff7e8;
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+        }
+        .zhao_btn:hover { opacity: .92; }
+        .zhao_btn:disabled { opacity: .55; cursor: not-allowed; }
+
+        /* 分类筛选 */
+        .zhao_chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .zhao_chip {
+            padding: 6px 14px; font-size: 12px; letter-spacing: .06em;
+            border: 1px solid #d8c9a8; border-radius: 999px;
+            background: #fffdf7; color: #6b5b45; cursor: pointer;
+            transition: all .18s;
+        }
+        .zhao_chip:hover { border-color: #c8791e; color: #a8341f; }
+        .zhao_chip.zhao_on { background: #a8341f; border-color: #a8341f; color: #fff7e8; }
+
+        /* 统计信息 */
+        .zhao_meta { font-size: 12px; color: #8a7a63; margin-bottom: 12px; }
+
+        /* 新闻列表 */
+        .zhao_list { display: flex; flex-direction: column; gap: 12px; }
+        .zhao_item {
+            background: #fffdf7; border: 1px solid #e5d8bb; border-radius: 12px;
+            padding: 14px 18px; cursor: pointer; display: flex; gap: 14px; align-items: flex-start;
+            transition: transform .18s, box-shadow .18s, border-color .18s;
+        }
+        .zhao_item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(60,35,20,.12);
+            border-color: #d9a441;
+        }
+        .zhao_thumb {
+            width: 132px; height: 98px; flex-shrink: 0; border-radius: 8px;
+            object-fit: cover; background: #efe6d2; border: 1px solid #e5d8bb;
+        }
+        .zhao_item-body { flex: 1; min-width: 0; }
+        .zhao_item-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+        .zhao_tag {
+            font-size: 12px; padding: 3px 12px; border-radius: 999px; white-space: nowrap;
+            background: rgba(217,164,65,.16); color: #9a6b1f; border: 1px solid rgba(217,164,65,.4);
+        }
+        .zhao_item-title {
+            font-size: 16px; color: #3c2314; letter-spacing: .04em;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .zhao_item-title b { color: #c8791e; }
+        .zhao_item-summary {
+            font-size: 13px; color: #6b5b45; line-height: 1.7; margin-bottom: 10px;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .zhao_item-foot {
+            display: flex; gap: 16px; font-size: 12px; color: #a59273; flex-wrap: wrap;
+        }
+        .zhao_item-foot .zhao_views { color: #1e6fa8; }
+
+        /* 分页 */
+        .zhao_pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+        .zhao_pager button {
+            min-width: 36px; height: 36px; border: 1px solid #d8c9a8; border-radius: 8px;
+            background: #fffdf7; cursor: pointer; font-size: 13px; color: #6b5b45;
+        }
+        .zhao_pager button:hover:not(:disabled) { border-color: #c8791e; color: #a8341f; }
+        .zhao_pager button:disabled { opacity: .45; cursor: not-allowed; }
+        .zhao_pager button.zhao_on { background: #a8341f; border-color: #a8341f; color: #fff7e8; }
+        .zhao_pager .zhao_pinfo { font-size: 12px; color: #8a7a63; }
+
+        /* 加载 / 空状态 */
+        .zhao_state { text-align: center; padding: 48px 0; color: #a59273; font-size: 14px; letter-spacing: .1em; }
+        .zhao_state.zhao_err { color: #c0392b; }
+
+        /* 详情弹窗 */
+        .zhao_mask {
+            position: fixed; inset: 0; background: rgba(30,18,8,.55);
+            display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+        }
+        .zhao_mask.zhao_show { display: flex; }
+        .zhao_modal {
+            width: 620px; max-width: 96vw; max-height: 86vh; overflow: auto;
+            background: #fffdf7; border: 1px solid #e5d8bb; border-radius: 14px;
+            padding: 26px 30px; box-shadow: 0 22px 54px rgba(0,0,0,.35);
+        }
+        .zhao_modal h3 { font-size: 19px; color: #3c2314; line-height: 1.5; margin-bottom: 12px; }
+        .zhao_mcover {
+            width: 100%; height: 200px; object-fit: cover; border-radius: 10px;
+            border: 1px solid #e5d8bb; margin-bottom: 14px; background: #efe6d2;
+        }
+        .zhao_modal .zhao_mmeta { font-size: 12px; color: #a59273; display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px dashed #e5d8bb; }
+        .zhao_modal .zhao_mbody { font-size: 14px; color: #4a3a26; line-height: 1.9; }
+        .zhao_modal .zhao_close {
+            margin-top: 18px; width: 100%; height: 40px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+            color: #fff7e8; font-size: 14px; letter-spacing: .2em; cursor: pointer;
+        }
+
+        .zhao_foot { text-align: center; font-size: 12px; color: #a59273; padding: 0 0 26px; }
+        .zhao_foot a { color: #9a6b1f; text-decoration: none; }
+
+        @media (max-width: 560px) {
+            .zhao_header h1 { font-size: 20px; }
+            .zhao_item { padding: 12px 14px; }
+            .zhao_thumb { width: 104px; height: 78px; }
+            .zhao_item-title { white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 页头 -->
+    <div class="zhao_header">
+        <span class="zhao_badge">宫 · 资讯</span>
+        <h1>故宫文旅新闻</h1>
+        <p>第一时间了解紫禁城的展览、文创与数字科技动态</p>
+        <div class="zhao_db">数据来源：Supabase 云数据库（zhao_news · <b id="zhao_dbState">连接中…</b>） · supabase-js 本地化运行</div>
+    </div>
+
+    <div class="zhao_wrap">
+        <!-- 搜索工具栏 -->
+        <div class="zhao_toolbar">
+            <input class="zhao_search" id="zhao_search" placeholder="搜索新闻标题 / 摘要关键词…">
+            <button class="zhao_btn" id="zhao_searchBtn">搜索</button>
+        </div>
+        <!-- 分类筛选 -->
+        <div class="zhao_chips" id="zhao_chips"></div>
+        <div class="zhao_meta" id="zhao_meta"></div>
+        <!-- 新闻列表 -->
+        <div class="zhao_list" id="zhao_list"></div>
+        <div class="zhao_state" id="zhao_state">正在连接 Supabase 并加载新闻数据…</div>
+        <!-- 分页 -->
+        <div class="zhao_pager" id="zhao_pager" style="display:none"></div>
+    </div>
+
+    <div class="zhao_foot">
+        数据库信息见根目录 <b>database.md</b> · <a href="/">返回网站首页</a> · <a href="/works/gugong/index.html">故宫文旅官网</a>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="zhao_mask" id="zhao_mask">
+        <div class="zhao_modal">
+            <img class="zhao_mcover" id="zhao_mCover" src="" alt="新闻配图">
+            <h3 id="zhao_mTitle"></h3>
+            <div class="zhao_mmeta" id="zhao_mMeta"></div>
+            <div class="zhao_mbody" id="zhao_mBody"></div>
+            <button class="zhao_close" id="zhao_mClose">关 闭</button>
+        </div>
+    </div>
+
+    <script>
+        /* ============ Supabase 连接（公开 publishable key，连接信息见 database.md） ============ */
+        var zhao_url = 'https://gpplujfwrxlakrergqzd.supabase.co';
+        var zhao_key = 'sb_publishable_CkBuLwZEaXlNii5xquziuQ_nU-UUHgI';
+        var zhao_client = supabase.createClient(zhao_url, zhao_key);
+        console.log('[zhao_新闻列表] Supabase 客户端创建完成：', zhao_url);
+
+        var zhao_state = { keyword: '', category: '', page: 1, size: 6, total: 0, totalPages: 1 };
+        var zhao_cache = [];
+
+        /* ============ 分类标签 ============ */
+        var zhao_categories = ['全部', '数字文博', '展览资讯', '文创产业', '智慧旅游', '参观服务',
+            '文物保护', '教育研学', '餐饮文创', '图书出版', '数字科技', '荣誉奖项', '游览攻略', '参观提示', '馆际合作'];
+        function zhao_renderChips() {
+            document.getElementById('zhao_chips').innerHTML = zhao_categories.map(function (zhao_c) {
+                var zhao_on = (zhao_c === '全部' && !zhao_state.category) || (zhao_c === zhao_state.category);
+                return '<button class="zhao_chip' + (zhao_on ? ' zhao_on' : '') + '" data-cat="' + zhao_c + '">' + zhao_c + '</button>';
+            }).join('');
+        }
+        document.getElementById('zhao_chips').addEventListener('click', function (zhao_e) {
+            var zhao_b = zhao_e.target.closest('button');
+            if (!zhao_b) return;
+            var zhao_cat = zhao_b.getAttribute('data-cat');
+            zhao_state.category = (zhao_cat === '全部') ? '' : zhao_cat;
+            zhao_state.page = 1;
+            zhao_renderChips();
+            zhao_load();
+        });
+
+        /* ============ 查询新闻（Supabase Data API） ============ */
+        async function zhao_load() {
+            var zhao_stateEl = document.getElementById('zhao_state');
+            zhao_stateEl.style.display = '';
+            zhao_stateEl.className = 'zhao_state';
+            zhao_stateEl.textContent = '正在从 Supabase 加载新闻数据…';
+            document.getElementById('zhao_list').innerHTML = '';
+            document.getElementById('zhao_pager').style.display = 'none';
+
+            var zhao_from = (zhao_state.page - 1) * zhao_state.size;
+            var zhao_to = zhao_from + zhao_state.size - 1;
+            var zhao_q = zhao_client.from('zhao_news').select('*', { count: 'exact' });
+            if (zhao_state.category) zhao_q = zhao_q.eq('zhao_category', zhao_state.category);
+            if (zhao_state.keyword) zhao_q = zhao_q.or('zhao_title.ilike.%' + zhao_state.keyword + '%,zhao_summary.ilike.%' + zhao_state.keyword + '%');
+            zhao_q = zhao_q.order('zhao_published_at', { ascending: false }).range(zhao_from, zhao_to);
+
+            var zhao_t0 = Date.now();
+            var zhao_res = await zhao_q;
+            console.log('[zhao_新闻列表] Supabase 返回（耗时 ' + (Date.now() - zhao_t0) + 'ms）：', zhao_res);
+
+            if (zhao_res.error) {
+                console.error('[zhao_新闻列表] 查询失败：', zhao_res.error);
+                document.getElementById('zhao_dbState').textContent = '连接失败';
+                document.getElementById('zhao_dbState').style.color = '#e05a3a';
+                zhao_stateEl.className = 'zhao_state zhao_err';
+                zhao_stateEl.textContent = '查询失败：' + zhao_res.error.message;
+                return;
+            }
+            document.getElementById('zhao_dbState').textContent = '已连接';
+            document.getElementById('zhao_dbState').style.color = '#1ea86b';
+            zhao_cache = zhao_res.data;
+            zhao_state.total = zhao_res.count;
+            zhao_state.totalPages = Math.max(1, Math.ceil(zhao_state.total / zhao_state.size));
+            if (zhao_cache.length === 0) {
+                zhao_stateEl.textContent = '没有符合条件的新闻，换个关键词试试吧';
+                return;
+            }
+            zhao_stateEl.style.display = 'none';
+            zhao_renderList();
+            zhao_renderPager();
+        }
+
+        /* ============ 渲染列表 ============ */
+        function zhao_esc(zhao_s) {
+            return String(zhao_s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function zhao_fmtDate(zhao_s) {
+            var zhao_d = new Date(zhao_s);
+            var zhao_p = function (zhao_n) { return zhao_n < 10 ? '0' + zhao_n : zhao_n; };
+            return zhao_d.getFullYear() + '-' + zhao_p(zhao_d.getMonth() + 1) + '-' + zhao_p(zhao_d.getDate());
+        }
+        function zhao_fmtViews(zhao_n) {
+            return zhao_n >= 10000 ? (zhao_n / 10000).toFixed(1) + ' 万' : zhao_n;
+        }
+        function zhao_hl(zhao_s) {
+            var zhao_k = zhao_state.keyword;
+            var zhao_e = zhao_esc(zhao_s);
+            if (!zhao_k) return zhao_e;
+            try {
+                return zhao_e.replace(new RegExp(zhao_k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
+                    '<b>' + zhao_esc(zhao_k) + '</b>');
+            } catch (zhao_e2) { return zhao_e; }
+        }
+        function zhao_renderList() {
+            document.getElementById('zhao_list').innerHTML = zhao_cache.map(function (zhao_n, zhao_i) {
+                return '<div class="zhao_item" data-idx="' + zhao_i + '">' +
+                    '<img class="zhao_thumb" src="' + zhao_esc(zhao_n.zhao_cover || '/images/news/zhao_cover_zhanlan.jpg') + '" alt="新闻配图" loading="lazy">' +
+                    '<div class="zhao_item-body">' +
+                        '<div class="zhao_item-top">' +
+                            '<span class="zhao_tag">' + zhao_esc(zhao_n.zhao_category) + '</span>' +
+                            '<span class="zhao_item-title">' + zhao_hl(zhao_n.zhao_title) + '</span>' +
+                        '</div>' +
+                        '<div class="zhao_item-summary">' + zhao_hl(zhao_n.zhao_summary) + '</div>' +
+                        '<div class="zhao_item-foot">' +
+                            '<span>来源：' + zhao_esc(zhao_n.zhao_source) + '</span>' +
+                            '<span>发布：' + zhao_fmtDate(zhao_n.zhao_published_at) + '</span>' +
+                            '<span class="zhao_views">阅读 ' + zhao_fmtViews(zhao_n.zhao_views) + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+            document.getElementById('zhao_meta').textContent =
+                '共 ' + zhao_state.total + ' 条新闻 · 第 ' + zhao_state.page + ' / ' + zhao_state.totalPages + ' 页' +
+                (zhao_state.category ? ' · 分类「' + zhao_state.category + '」' : '') +
+                (zhao_state.keyword ? ' · 关键词「' + zhao_state.keyword + '」' : '');
+        }
+
+        /* ============ 分页 ============ */
+        function zhao_renderPager() {
+            var zhao_p = zhao_state.page, zhao_n = zhao_state.totalPages;
+            var zhao_html = '<button ' + (zhao_p <= 1 ? 'disabled' : '') + ' data-p="' + (zhao_p - 1) + '">‹ 上一页</button>';
+            var zhao_from = Math.max(1, zhao_p - 2), zhao_to = Math.min(zhao_n, zhao_from + 4);
+            for (var zhao_i = zhao_from; zhao_i <= zhao_to; zhao_i++) {
+                zhao_html += '<button class="' + (zhao_i === zhao_p ? 'zhao_on' : '') + '" data-p="' + zhao_i + '">' + zhao_i + '</button>';
+            }
+            zhao_html += '<button ' + (zhao_p >= zhao_n ? 'disabled' : '') + ' data-p="' + (zhao_p + 1) + '">下一页 ›</button>';
+            zhao_html += '<span class="zhao_pinfo">共 ' + zhao_n + ' 页</span>';
+            var zhao_pg = document.getElementById('zhao_pager');
+            zhao_pg.innerHTML = zhao_html;
+            zhao_pg.style.display = '';
+        }
+        document.getElementById('zhao_pager').addEventListener('click', function (zhao_e) {
+            var zhao_b = zhao_e.target.closest('button');
+            if (!zhao_b || zhao_b.disabled) return;
+            zhao_state.page = parseInt(zhao_b.getAttribute('data-p'), 10);
+            zhao_load();
+        });
+
+        /* ============ 详情弹窗 ============ */
+        document.getElementById('zhao_list').addEventListener('click', function (zhao_e) {
+            var zhao_item = zhao_e.target.closest('.zhao_item');
+            if (!zhao_item) return;
+            var zhao_n = zhao_cache[parseInt(zhao_item.getAttribute('data-idx'), 10)];
+            if (!zhao_n) return;
+            console.log('[zhao_新闻列表] 打开详情：', zhao_n.zhao_title);
+            document.getElementById('zhao_mCover').src = zhao_n.zhao_cover || '/images/news/zhao_cover_zhanlan.jpg';
+            document.getElementById('zhao_mCover').onerror = function () { this.style.display = 'none'; };
+            document.getElementById('zhao_mCover').style.display = '';
+            document.getElementById('zhao_mTitle').textContent = zhao_n.zhao_title;
+            document.getElementById('zhao_mMeta').innerHTML =
+                '<span>分类：' + zhao_esc(zhao_n.zhao_category) + '</span>' +
+                '<span>来源：' + zhao_esc(zhao_n.zhao_source) + '</span>' +
+                '<span>发布时间：' + zhao_fmtDate(zhao_n.zhao_published_at) + '</span>' +
+                '<span>阅读量：' + zhao_n.zhao_views + '</span>';
+            document.getElementById('zhao_mBody').textContent = zhao_n.zhao_summary;
+            document.getElementById('zhao_mask').classList.add('zhao_show');
+        });
+        document.getElementById('zhao_mClose').addEventListener('click', function () {
+            document.getElementById('zhao_mask').classList.remove('zhao_show');
+        });
+        document.getElementById('zhao_mask').addEventListener('click', function (zhao_e) {
+            if (zhao_e.target === this) this.classList.remove('zhao_show');
+        });
+
+        /* ============ 搜索 ============ */
+        document.getElementById('zhao_searchBtn').addEventListener('click', function () {
+            zhao_state.keyword = document.getElementById('zhao_search').value.trim();
+            zhao_state.page = 1;
+            zhao_load();
+        });
+        document.getElementById('zhao_search').addEventListener('keydown', function (zhao_e) {
+            if (zhao_e.key === 'Enter') document.getElementById('zhao_searchBtn').click();
+        });
+
+        /* ============ 初始化 ============ */
+        zhao_renderChips();
+        zhao_load();
+    </script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+﻿<!DOCTYPE html>
+<!--
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-26 | 大模型：GLM-5.3-Flash
+功能：后台系统介绍页（单文件模板，URL 参数 ?sys=<key> 驱动）——
+  每个使用后台接口的系统都有独立介绍地址（如 intro.html?sys=chat），
+  内容包括：真实页面截图、系统简介、核心功能点、技术栈、涉及接口简表、
+  「登录后体验」入口。不带 sys 参数时展示全部系统导航。
+  截图文件：frontend/images/showcase/zhao_shot_sys_<key>.png
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统介绍 · 赵婉彤作品集</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(160deg, #101d2c 0%, #1c3a52 55%, #24485f 100%);
+            color: #e8eef5; min-height: 100vh; line-height: 1.7; padding-bottom: 60px;
+        }
+        .zhao_wrap { max-width: 900px; margin: 0 auto; padding: 30px 22px 0; }
+        .zhao_crumb { font-size: 13px; margin-bottom: 26px; }
+        .zhao_crumb a { color: #d9a441; text-decoration: none; }
+        .zhao_crumb a:hover { text-decoration: underline; }
+        .zhao_crumb span { color: #8ba0b5; }
+
+        /* ---------- 系统头 ---------- */
+        .zhao_hero {
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+            border-radius: 16px; padding: 26px 30px; margin-bottom: 22px;
+        }
+        .zhao_hero h1 { font-size: 24px; letter-spacing: .12em; color: #fff; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .zhao_hero h1 em {
+            font-style: normal; font-size: 11px; padding: 3px 10px; border-radius: 999px;
+            background: rgba(217,164,65,.15); border: 1px solid rgba(217,164,65,.5); color: #ecd39a;
+        }
+        .zhao_hero p { margin-top: 10px; font-size: 14px; color: #a7bccf; }
+        .zhao_hero .zhao_actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+        .zhao_actions a {
+            display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; border-radius: 10px;
+            font-size: 13px; text-decoration: none; transition: all .25s;
+        }
+        .zhao_actions .zhao_btn-gold { background: linear-gradient(135deg, #d9a441, #e9c77b); color: #1c2b3a; font-weight: bold; }
+        .zhao_actions .zhao_btn-gold:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(217,164,65,.35); }
+        .zhao_actions .zhao_btn-line { border: 1px solid rgba(255,255,255,.3); color: #dbe7f2; }
+        .zhao_actions .zhao_btn-line:hover { border-color: #d9a441; color: #d9a441; }
+
+        /* ---------- 截图 ---------- */
+        .zhao_shotbox {
+            border-radius: 16px; overflow: hidden; margin-bottom: 26px;
+            border: 1px solid rgba(255,255,255,.14); background: #16293a;
+            box-shadow: 0 20px 46px rgba(0,0,0,.35);
+        }
+        .zhao_shotbox .zhao_bar {
+            display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+            background: rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+        .zhao_bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+        .zhao_bar i:nth-child(1) { background: #e0564f; }
+        .zhao_bar i:nth-child(2) { background: #e9b64f; }
+        .zhao_bar i:nth-child(3) { background: #57ba63; }
+        .zhao_bar span { margin-left: 10px; font-size: 11px; color: #8ba0b5; font-family: Consolas, monospace; }
+        .zhao_shotbox img { width: 100%; display: block; }
+        .zhao_shotbox .zhao_noshot {
+            padding: 64px 20px; text-align: center; color: #8ba0b5; font-size: 13px;
+        }
+        .zhao_shotbox .zhao_noshot b { color: #ecd39a; }
+
+        /* ---------- 区块 ---------- */
+        .zhao_sec { margin-bottom: 24px; }
+        .zhao_sec h2 {
+            display: flex; align-items: center; gap: 10px; font-size: 16px; letter-spacing: .14em;
+            color: #fff; margin-bottom: 12px;
+        }
+        .zhao_sec h2::before { content: '▍'; color: #d9a441; }
+        .zhao_sec h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.2), transparent); }
+        .zhao_feats { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .zhao_feats li {
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+            border-left: 3px solid #d9a441; border-radius: 10px; padding: 12px 14px;
+            font-size: 13px; color: #c8d7e5;
+        }
+        .zhao_feats li b { color: #fff; display: block; margin-bottom: 3px; font-size: 13px; }
+        .zhao_tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .zhao_tags em {
+            font-style: normal; font-size: 12px; padding: 4px 14px; border-radius: 999px;
+            background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #c8d7e5;
+        }
+        .zhao_apis { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .zhao_apis th, .zhao_apis td {
+            text-align: left; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+        .zhao_apis th { color: #8ba0b5; font-weight: normal; font-size: 12px; letter-spacing: .08em; }
+        .zhao_apis tr:last-child td { border-bottom: none; }
+        .zhao_apis td:first-child { white-space: nowrap; }
+        .zhao_m {
+            font-family: Consolas, monospace; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+            margin-right: 8px; font-weight: bold;
+        }
+        .zhao_m-get { background: rgba(46,184,114,.15); color: #6fd8a0; border: 1px solid rgba(46,184,114,.4); }
+        .zhao_m-post { background: rgba(64,150,238,.15); color: #7ab8f2; border: 1px solid rgba(64,150,238,.4); }
+        .zhao_m-put, .zhao_m-del { background: rgba(224,86,79,.15); color: #ef9089; border: 1px solid rgba(224,86,79,.4); }
+        .zhao_apis td:last-child { color: #9fb4c8; }
+        .zhao_apis code { font-family: Consolas, monospace; color: #ecd39a; font-size: 12px; }
+
+        /* ---------- 无参数模式：全部系统导航 ---------- */
+        .zhao_all { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .zhao_all a {
+            display: block; text-decoration: none; border-radius: 12px; padding: 16px;
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); transition: all .25s;
+        }
+        .zhao_all a:hover { border-color: rgba(217,164,65,.65); transform: translateY(-3px); }
+        .zhao_all a b { color: #fff; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+        .zhao_all a p { font-size: 12px; color: #9fb4c8; margin-top: 6px; }
+
+        .zhao_foot { text-align: center; margin-top: 40px; font-size: 12px; color: #6e8499; }
+        .zhao_foot a { color: #d9a441; text-decoration: none; }
+
+        @media (max-width: 640px) {
+            .zhao_feats { grid-template-columns: 1fr; }
+            .zhao_all { grid-template-columns: 1fr; }
+            .zhao_hero { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="zhao_wrap">
+        <div class="zhao_crumb">
+            <a href="index.html">← 返回作品集首页</a> <span>/ 系统介绍</span>
+        </div>
+        <div id="zhao_main"></div>
+    </div>
+    <div class="zhao_foot">赵婉彤 24001010524 · <a href="index.html">作品集首页</a> · <a href="#">登录</a></div>
+
+    <script>
+        /* ============ 15 个后台系统的介绍数据 ============ */
+        var ZHAO_SYS = {
+            'auth': {
+                i: '🔐', n: '登录 / 注册系统', u: '#',
+                d: '整个作品集的访问入口与安全闭环：注册、登录均需通过服务端生成的 SVG 图形验证码校验，密码使用 bcrypt 加密存储，登录成功签发 JWT 令牌，后续所有受保护接口与页面都凭令牌访问。',
+                f: [['图形验证码', 'svg-captcha 服务端生成，点击可刷新，防机器注册'],
+                    ['JWT 鉴权', '登录签发 token，前端持久化，/me 接口校验登录态'],
+                    ['bcrypt 密码加密', '明文密码不落库，注册时加盐哈希'],
+                    ['登录 / 注册双表单', '表单校验 + 错误提示，注册成功自动预填登录']],
+                s: ['svg-captcha', 'JWT', 'bcryptjs', 'Node.js + Express', 'MySQL zhao_users'],
+                a: [['GET', '/api/zhao/auth/captcha', '获取图形验证码'], ['POST', '/api/zhao/auth/register', '注册新用户'],
+                    ['POST', '/api/zhao/auth/login', '登录并签发 token'], ['GET', '/api/zhao/auth/me', '校验登录态、返回用户信息'],
+                    ['POST', '/api/zhao/auth/logout', '退出登录']] },
+            'db': {
+                i: '📊', n: '数据库看板', u: '#',
+                d: 'MySQL 业务库的可视化看板：左侧列出 zhao_gugong_travel 库全部 9 张业务表与记录数，点击任意表即可预览其中的真实数据，直观了解系统数据全貌。',
+                f: [['表清单统计', '一次性列出 9 张表与各自记录数'],
+                    ['数据预览', '点击表名查看前若干条真实记录'],
+                    ['登录保护', '接口由 JWT 中间件保护，未登录不可见']],
+                s: ['MySQL2 连接池', 'Node.js + Express', '原生 JS fetch', 'JWT 鉴权'],
+                a: [['GET', '/api/zhao/db/tables', '列出所有表与记录数'], ['GET', '/api/zhao/db/data?table=', '预览指定表数据']] },
+            'profile': {
+                i: '👤', n: '个人中心', u: '#',
+                d: '登录用户的资料中心：以信息卡形式展示昵称、账号、角色（游客/管理员）、学号、手机与注册时间，数据来自 /me 接口实时校验返回。',
+                f: [['用户信息卡', '头像首字 + 昵称 + 角色徽章'],
+                    ['登录态校验', '每次进入都通过 /me 实时校验 token'],
+                    ['过期处理', 'token 失效自动清除本地存储并回登录页']],
+                s: ['JWT', 'Node.js + Express', 'MySQL zhao_users'],
+                a: [['GET', '/api/zhao/auth/me', '获取当前登录用户信息']] },
+            'chat': {
+                i: '🤖', n: 'AI 聊天（MySQL 版）', u: '#',
+                d: '气泡式对话机器人：后端将用户消息转发给大模型 API 生成回复，并把每一轮对话持久化到 MySQL 聊天历史表，刷新或重新登录可继续上下文。',
+                f: [['大模型对话', '服务端转发调用 LLM，API Key 不暴露给前端'],
+                    ['聊天历史持久化', '对话记录写入 MySQL，可回看'],
+                    ['打字机动画', '发送等待中的 typing 气泡反馈']],
+                s: ['大模型 Chat API', 'Node.js + Express', 'MySQL 聊天历史表', 'JWT 鉴权'],
+                a: [['POST', '/api/zhao/chat/send', '发送消息并返回 AI 回复'], ['GET', '/api/zhao/chat/history', '拉取历史对话']] },
+            'kb': {
+                i: '📚', n: '知识库问答（RAG）', u: '#',
+                d: '轻量级检索增强问答系统：上传故宫相关文档后，后端按规则切片入库；提问时先做关键词检索召回相关块，再拼入提示词交给大模型生成有依据的回答。',
+                f: [['文档上传入库', '支持 txt/md 等文本文件，切片存储'],
+                    ['检索式问答', '先召回知识块再生成，答案可溯源'],
+                    ['知识文件管理', '文件列表展示与删除清理']],
+                s: ['Node.js + Express', 'MySQL zhao_kb_files / zhao_kb_chunks', 'multipart 文件上传', 'JWT 鉴权'],
+                a: [['POST', '/api/zhao/kb/upload', '上传文档并切片入库'], ['GET', '/api/zhao/kb/files', '知识文件列表'],
+                    ['DELETE', '/api/zhao/kb/files/:zhao_id', '删除知识文件'], ['POST', '/api/zhao/kb/chat', '知识库检索问答']] },
+            'service': {
+                i: '🎧', n: '智能客服', u: '#',
+                d: '面向故宫游客的智能应答系统：对门票、开放时间、交通、展览等常见咨询做意图识别，命中知识条目直接回复，复杂问题转交大模型兜底。',
+                f: [['常见问题意图识别', '规则匹配高频游客问题'],
+                    ['大模型兜底', '未命中的问题由 LLM 生成建议回答'],
+                    ['会话式交互', '连续多轮上下文对话']],
+                s: ['Node.js + Express', '意图规则库', '大模型 API', 'JWT 鉴权'],
+                a: [['POST', '/api/zhao/service/ask', '提交游客问题并返回答复']] },
+            'review': {
+                i: '📈', n: '评论分析', u: '#',
+                d: '游客评论批量分析工具：下载模板、上传 Excel 评论数据建立分析批次，系统逐条做情感判定（好评/中评/差评）与统计，支持批次管理与详情回看。',
+                f: [['模板下载 + Excel 上传', '统一列格式，批量入库'],
+                    ['情感分析', '好评 48 / 中评 22 / 差评 18 样本'],
+                    ['批次管理', '多批次列表、详情与删除']],
+                s: ['Node.js + Express', 'xlsx 解析', 'MySQL zhao_review_batches / zhao_review_items', 'JWT 鉴权'],
+                a: [['GET', '/api/zhao/review/template', '下载导入模板'], ['POST', '/api/zhao/review/upload', '上传评论 Excel 建批次'],
+                    ['GET', '/api/zhao/review/batches', '批次列表'], ['GET', '/api/zhao/review/batches/:zhao_id', '批次详情']] },
+            'vision': {
+                i: '🖼️', n: '识图分析', u: '#',
+                d: '图片识别与历史管理：上传图片后调用识别能力返回分析结果，所有识别记录（含图片）入库，可在页面回看、检索与删除。',
+                f: [['图片上传识别', 'multipart 上传，返回分析结果'],
+                    ['识别历史', 'zhao_vision_records 持久化，可回看'],
+                    ['记录删除', '支持按 id 删除历史记录']],
+                s: ['Node.js + Express', '图片识别 API', 'MySQL zhao_vision_records', 'JWT 鉴权'],
+                a: [['POST', '/api/zhao/vision/upload', '上传图片并识别'], ['GET', '/api/zhao/vision/records', '识别记录列表'],
+                    ['DELETE', '/api/zhao/vision/records/:zhao_id', '删除识别记录']] },
+            'voice': {
+                i: '🎙️', n: '语音识别', u: '#',
+                d: '音频转写工具：上传 wav/mp3 等音频（如故宫欢迎词），调用语音识别能力转成文字，转写记录持久化并提供列表回看与删除。',
+                f: [['音频上传转写', '返回识别文本与时长等信息'],
+                    ['历史记录', 'zhao_voice_records 持久化'],
+                    ['记录删除', '按 id 管理历史转写']],
+                s: ['Node.js + Express', '语音识别 API', 'MySQL zhao_voice_records', 'JWT 鉴权'],
+                a: [['POST', '/api/zhao/voice/upload', '上传音频并转写'], ['GET', '/api/zhao/voice/records', '转写记录列表'],
+                    ['DELETE', '/api/zhao/voice/records/:zhao_id', '删除转写记录']] },
+            'news': {
+                i: '📰', n: '新闻列表（MySQL 版）', u: '#',
+                d: '经典列表页：从 MySQL 新闻表读取数据渲染卡片列表，支持分页浏览，是「接口 → 数据库 → 前端渲染」链路的基础示范。',
+                f: [['接口驱动渲染', 'fetch 获取 JSON 动态生成列表'],
+                    ['分页浏览', '按页码请求新闻数据'],
+                    ['控制台留痕', '响应与错误均输出到 console']],
+                s: ['Node.js + Express', 'MySQL zhao_tech_news', '原生 JS fetch'],
+                a: [['GET', '/api/zhao/news?limit=', '获取新闻列表']] },
+            'gallery': {
+                i: '🏞️', n: '景点图文', u: '#',
+                d: '故宫景点图文展示：从景点表读取名称、简介与配图，渲染图文卡片墙，点击进入景点详情，展示数据库驱动的图文内容组织方式。',
+                f: [['景点数据渲染', 'zhao_spots 8 条真实景点数据'],
+                    ['图文卡片墙', '列表 + 详情两级结构'],
+                    ['图片资源管理', '景点配图统一目录存放']],
+                s: ['Node.js + Express', 'MySQL zhao_spots', '原生 JS fetch'],
+                a: [['GET', '/api/zhao/spots?limit=', '获取景点图文数据']] },
+            'database': {
+                i: '🔌', n: '数据库连接测试', u: '#',
+                d: '运维排障小工具：一键检测后端与 MySQL 的连接状态，返回连接耗时、数据库版本等诊断信息，部署或换机时快速定位问题。',
+                f: [['连接状态检测', '显示成功/失败与耗时'],
+                    ['诊断信息', '数据库版本、当前库名等'],
+                    ['结果留痕', '检测结果输出到控制台']],
+                s: ['Node.js + Express', 'MySQL2 连接池'],
+                a: [['POST', '/api/zhao/db-test', '执行数据库连接测试']] },
+            'admin': {
+                i: '🛠️', n: '管理员后台', u: '#',
+                d: '角色级管理后台：管理员登录（账号 admin，普通用户被 403 拒绝）后进入左右布局管理界面，仪表盘用原生 Canvas 绘制真实数据图表，并提供新闻、用户、景点三个实体的完整增删改查。',
+                f: [['统计仪表盘', '柱状/饼状/折线三图全部真实数据驱动'],
+                    ['实体管理', '新闻/用户/景点：列表 + 搜索 + 分页 + 详情 + 增删改'],
+                    ['角色鉴权', '页面守卫 + 接口中间件双重校验，非管理员 403'],
+                    ['安全细节', '用户密码 bcrypt 加密，保护唯一管理员账号']],
+                s: ['Node.js + Express', '角色中间件 zhao_admin', '原生 Canvas 图表', 'MySQL'],
+                a: [['GET', '/api/zhao/admin/stats', '仪表盘统计数据'], ['GET/POST/PUT/DELETE', '/api/zhao/admin/:entity…', '三实体列表/增/改/删（entity 白名单）']] },
+            'news-supabase': {
+                i: '☁️', n: 'Supabase 新闻列表', u: '#',
+                d: '云端 BaaS 版新闻列表：页面纯静态托管，前端用 supabase-js（本地化 CDN）直连 Supabase Data API 读取 zhao_news 表 20 条新闻，开启 RLS 仅允许匿名只读。',
+                f: [['云端直读', '发布密钥 + RLS 只读策略，前端直查 PostgreSQL'],
+                    ['搜索与筛选', '标题/摘要关键词高亮 + 15 个分类标签'],
+                    ['分页与详情', '分页浏览 + 点击弹出详情弹窗']],
+                s: ['Supabase（PostgreSQL）', 'supabase-js 本地化 CDN', 'RLS 行级安全', '原生 JS'],
+                a: [['REST', 'https://…supabase.co/rest/v1/zhao_news', 'Supabase Data API 匿名只读']] },
+            'chat-supabase': {
+                i: '⚡', n: 'Supabase AI 聊天', u: '#',
+                d: '完全云端化的 AI 聊天：前端调用 Supabase Edge Function（zhao_ai_chat），函数内调用硅基流动 DeepSeek-V4-Flash 大模型生成回复，并把对话双方消息写入 zhao_chat_messages 表，按会话 ID 恢复历史。',
+                f: ['Edge Function 云端代理', 'LLM Key 在服务端，前端零暴露',
+                    '聊天记录入库', '用户与 AI 消息成对写入 Supabase',
+                    '历史恢复', '同一浏览器按会话 ID 自动续聊'],
+                s: ['Supabase Edge Function（Deno）', '硅基流动 DeepSeek-V4-Flash', 'supabase-js', 'RLS + 服务端 service role'],
+                a: [['POST', '/functions/v1/zhao_ai_chat', 'Edge Function：生成回复并入库'], ['REST', '/rest/v1/zhao_chat_messages', '聊天记录（匿名读/写策略）']] }
+        };
+
+        /* ============ 渲染 ============ */
+        var zhao_key = new URLSearchParams(location.search).get('sys') || '';
+        var zhao_d = ZHAO_SYS[zhao_key];
+        var zhao_main = document.getElementById('zhao_main');
+
+        function zhao_mtag(zhao_m) {
+            var zhao_cls = 'get';
+            if (/POST/i.test(zhao_m)) zhao_cls = 'post';
+            if (/PUT|DELETE/i.test(zhao_m)) zhao_cls = 'put';
+            return '<span class="zhao_m zhao_m-' + zhao_cls + '">' + zhao_m + '</span>';
+        }
+        function zhao_shotbox(zhao_src, zhao_url) {
+            return '<div class="zhao_shotbox"><div class="zhao_bar"><i></i><i></i><i></i>' +
+                '<span>' + zhao_url + '</span></div>' +
+                '<img src="' + zhao_src + '" alt="' + zhao_url + ' 截图" loading="lazy" ' +
+                'onerror="this.outerHTML=\'<div class=zhao_noshot>截图尚未生成（运行浏览器截图任务后自动补全）——<b>' + zhao_url + '</b></div>\'">' +
+                '</div>';
+        }
+
+        if (zhao_d) {
+            var zhao_apis = zhao_d.a.map(function (z_a) {
+                return '<tr><td>' + zhao_mtag(z_a[0]) + '</td><td><code>' + z_a[1] + '</code></td><td>' + z_a[2] + '</td></tr>';
+            }).join('');
+            var zhao_feats = zhao_d.f.map(function (z_f) {
+                return '<li><b>' + z_f[0] + '</b>' + z_f[1] + '</li>';
+            }).join('');
+            var zhao_tags = zhao_d.s.map(function (z_s) { return '<em>' + z_s + '</em>'; }).join('');
+            zhao_main.innerHTML =
+                '<div class="zhao_hero"><h1><span>' + zhao_d.i + '</span>' + zhao_d.n + '<em>使用后台接口</em></h1>' +
+                '<p>' + zhao_d.d + '</p>' +
+                '<div class="zhao_actions"><a class="zhao_btn-gold" href="' + zhao_d.u + '">登录后体验 →</a>' +
+                '<a class="zhao_btn-line" href="index.html">← 作品集首页</a></div></div>' +
+                '<div class="zhao_sec"><h2>页面截图</h2>' +
+                zhao_shotbox('images/showcase/zhao_shot_sys_' + zhao_key + '.png', zhao_d.u) + '</div>' +
+                '<div class="zhao_sec"><h2>核心功能</h2><ul class="zhao_feats">' + zhao_feats + '</ul></div>' +
+                '<div class="zhao_sec"><h2>技术栈</h2><div class="zhao_tags">' + zhao_tags + '</div></div>' +
+                '<div class="zhao_sec"><h2>涉及接口</h2><table class="zhao_apis"><thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead><tbody>' +
+                zhao_apis + '</tbody></table></div>';
+            document.title = zhao_d.n + ' · 系统介绍 · 赵婉彤作品集';
+            console.log('[zhao_系统介绍] 渲染系统：', zhao_key, zhao_d.n);
+        } else {
+            var zhao_cards = Object.keys(ZHAO_SYS).map(function (z_k) {
+                var z_s = ZHAO_SYS[z_k];
+                return '<a href="intro.html?sys=' + encodeURIComponent(z_k) + '"><b>' + z_s.i + ' ' + z_s.n + '</b><p>' + z_s.d + '</p></a>';
+            }).join('');
+            zhao_main.innerHTML =
+                '<div class="zhao_hero"><h1>🗂️ 后台系统一览<em>共 ' + Object.keys(ZHAO_SYS).length + ' 个</em></h1>' +
+                '<p>选择一个系统查看它的截图与功能说明。</p></div>' +
+                '<div class="zhao_all">' + zhao_cards + '</div>';
+        }
+    </script>
+</body>
+</html>

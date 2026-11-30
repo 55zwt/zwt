@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-12 | 大模型：DeepSeek-V4.1-Flash
+    功能：基于知识库的 AI 客服页 —— 调用后端 /api/zhao/kb/chat 接口，
+          后端先在 MySQL 知识库中检索相关语料块，再连同问题一起发送给 LLM 生成回答；
+          浏览器端与服务端控制台均输出发送给 LLM 的提示词和 LLM 返回的数据
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能客服 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_ink: #1c2740;
+            --zhao_sub: #6b7a95;
+            --zhao_line: #dde5f0;
+            --zhao_blue: #2f6fed;
+            --zhao_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page {
+            width: min(860px, 100%);
+            margin: 0 auto;
+        }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_head h1 {
+            font-size: clamp(1.3rem, 3.4vw, 1.8rem);
+            letter-spacing: .06em;
+        }
+
+        .zhao_head p {
+            margin-top: 8px;
+            color: var(--zhao_sub);
+            font-size: .92rem;
+        }
+
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(47, 111, 237, .45);
+            border-radius: 10px;
+            background: rgba(47, 111, 237, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .1em;
+        }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        .zhao_api-box a.zhao_api-link {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            font-size: .85rem;
+            word-break: break-all;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        .zhao_api-box a.zhao_api-link:hover { background: #2f6fed; color: #ffffff; }
+
+        /* 对话区域 */
+        .zhao_chat {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            overflow: hidden;
+        }
+
+        .zhao_chat-title {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--zhao_line);
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+        }
+
+        .zhao_messages {
+            height: 400px;
+            padding: 20px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .zhao_msg {
+            max-width: 78%;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: .92rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .zhao_msg.zhao_user {
+            align-self: flex-end;
+            background: var(--zhao_blue);
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .zhao_msg.zhao_ai {
+            align-self: flex-start;
+            background: #eef3fb;
+            border: 1px solid var(--zhao_line);
+            border-bottom-left-radius: 4px;
+        }
+
+        .zhao_msg.zhao_src {
+            align-self: flex-start;
+            max-width: 100%;
+            background: transparent;
+            color: var(--zhao_sub);
+            font-size: .78rem;
+        }
+
+        .zhao_msg.zhao_tip {
+            align-self: center;
+            max-width: 100%;
+            background: transparent;
+            color: var(--zhao_sub);
+            font-size: .82rem;
+            text-align: center;
+        }
+
+        .zhao_msg.zhao_err {
+            align-self: flex-start;
+            background: #fdecec;
+            border: 1px solid #f3b6b6;
+            color: #b03030;
+        }
+
+        /* 快捷问题 */
+        .zhao_quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 0 20px 12px;
+            border-top: 1px solid var(--zhao_line);
+            background: #f8fafd;
+        }
+
+        .zhao_quick button {
+            margin-top: 12px;
+            padding: 5px 14px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 999px;
+            background: #ffffff;
+            color: var(--zhao_blue);
+            font-size: .82rem;
+            cursor: pointer;
+            transition: all .2s ease;
+        }
+
+        .zhao_quick button:hover { border-color: var(--zhao_blue); background: rgba(47, 111, 237, .06); }
+
+        /* 输入区域 */
+        .zhao_input-bar {
+            display: flex;
+            gap: 10px;
+            padding: 14px 20px;
+            border-top: 1px solid var(--zhao_line);
+            background: #f8fafd;
+        }
+
+        .zhao_input-bar textarea {
+            flex: 1;
+            min-height: 46px;
+            max-height: 120px;
+            padding: 10px 14px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            font-size: .92rem;
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+            transition: border-color .2s ease;
+        }
+
+        .zhao_input-bar textarea:focus { border-color: var(--zhao_blue); }
+
+        .zhao_input-bar button {
+            align-self: flex-end;
+            padding: 10px 26px;
+            border: none;
+            border-radius: 10px;
+            background: var(--zhao_blue);
+            color: #ffffff;
+            font-size: .92rem;
+            letter-spacing: .1em;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .zhao_input-bar button:hover { background: #1f5ad6; }
+        .zhao_input-bar button:active { transform: scale(.97); }
+        .zhao_input-bar button:disabled { background: #9db4dd; cursor: not-allowed; }
+
+        footer {
+            margin-top: 30px;
+            color: var(--zhao_sub);
+            font-size: 12px;
+            text-align: center;
+            letter-spacing: .12em;
+        }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>AI 智能客服（基于知识库 RAG）</h1>
+            <p>后端先从 MySQL 知识库中检索与问题最相关的语料块，再连同问题一起发送给 LLM 生成专属回答。发送给 LLM 的提示词与 LLM 返回的数据均输出到浏览器控制台与服务端控制台（F12 查看）。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">问答接口</span>
+                <code>POST /api/zhao/kb/chat</code>
+                <span class="zhao_label">管理知识库</span>
+                <a class="zhao_api-link" href="kb.html">前往知识库管理页 →</a>
+            </div>
+        </header>
+
+        <section class="zhao_chat">
+            <div class="zhao_chat-title">客服对话窗口</div>
+            <div class="zhao_messages" id="zhao_messages">
+                <div class="zhao_msg zhao_tip">您好！我是故宫文旅 AI 智能客服，可以回答开放时间、购票、交通、讲解、寄存等园区问题，请在下方输入～</div>
+            </div>
+            <div class="zhao_quick" id="zhao_quick">
+                <button type="button">故宫几点开门？</button>
+                <button type="button">门票多少钱？</button>
+                <button type="button">怎么去故宫？</button>
+                <button type="button">有讲解服务吗？</button>
+                <button type="button">可以寄存行李吗？</button>
+            </div>
+            <div class="zhao_input-bar">
+                <textarea id="zhao_input" rows="2" placeholder="请输入您的问题，按 Enter 发送（Shift + Enter 换行）"></textarea>
+                <button id="zhao_send" type="button">发送</button>
+            </div>
+        </section>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        (function () {
+            var zhao_api = '/api/zhao/kb/chat';
+
+            var zhao_msg_box = document.getElementById('zhao_messages');
+            var zhao_quick = document.getElementById('zhao_quick');
+            var zhao_input = document.getElementById('zhao_input');
+            var zhao_btn = document.getElementById('zhao_send');
+
+            function zhao_add_msg(zhao_text, zhao_cls) {
+                var zhao_div = document.createElement('div');
+                zhao_div.className = 'zhao_msg ' + zhao_cls;
+                zhao_div.textContent = zhao_text;
+                zhao_msg_box.appendChild(zhao_div);
+                zhao_msg_box.scrollTop = zhao_msg_box.scrollHeight;
+            }
+
+            function zhao_chat() {
+                var zhao_question = zhao_input.value.trim();
+                if (!zhao_question) return;
+
+                zhao_add_msg(zhao_question, 'zhao_user');
+                console.log('【发送给客服接口的问题】', zhao_question);
+
+                zhao_input.value = '';
+                zhao_btn.disabled = true;
+                zhao_btn.textContent = '检索中…';
+
+                fetch(zhao_api, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: zhao_question })
+                })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        // 接收到的数据（含 LLM 回答与引用来源）输出到控制台
+                        console.log('【客服接口返回的数据】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+
+                        zhao_add_msg(zhao_json.data.answer, 'zhao_ai');
+                        var zhao_sources = zhao_json.data.sources && zhao_json.data.sources.length
+                            ? '参考知识库：' + Array.from(new Set(zhao_json.data.sources)).join('、')
+                            : '参考知识库：无（未检索到相关语料）';
+                        zhao_add_msg(zhao_sources, 'zhao_src');
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【客服问答失败】', zhao_err);
+                        zhao_add_msg('问答失败：' + zhao_err.message, 'zhao_err');
+                    })
+                    .finally(function () {
+                        zhao_btn.disabled = false;
+                        zhao_btn.textContent = '发送';
+                        zhao_input.focus();
+                    });
+            }
+
+            zhao_btn.addEventListener('click', zhao_chat);
+            zhao_input.addEventListener('keydown', function (zhao_e) {
+                if (zhao_e.key === 'Enter' && !zhao_e.shiftKey) {
+                    zhao_e.preventDefault();
+                    zhao_chat();
+                }
+            });
+
+            // 快捷问题点击
+            zhao_quick.addEventListener('click', function (zhao_e) {
+                if (zhao_e.target.tagName === 'BUTTON') {
+                    zhao_input.value = zhao_e.target.textContent;
+                    zhao_chat();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

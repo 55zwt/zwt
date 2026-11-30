@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-09 | 大模型：GLM-5.3-Flash
+    功能：科技新闻列表页 —— 通过 fetch 请求后端 /api/zhao/news 接口，
+          页面展示接口链接与数据库中的新闻数据，成功与错误均输出到控制台并给予提示
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科技新闻列表 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_ink: #1c2740;
+            --zhao_sub: #6b7a95;
+            --zhao_line: #dde5f0;
+            --zhao_blue: #2f6fed;
+            --zhao_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page {
+            width: min(860px, 100%);
+            margin: 0 auto;
+        }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_head h1 {
+            font-size: clamp(1.3rem, 3.4vw, 1.8rem);
+            letter-spacing: .06em;
+        }
+
+        .zhao_head p {
+            margin-top: 8px;
+            color: var(--zhao_sub);
+            font-size: .92rem;
+        }
+
+        /* 接口信息条 */
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(47, 111, 237, .45);
+            border-radius: 10px;
+            background: rgba(47, 111, 237, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .1em;
+        }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        /* 接口地址链接（点击可在浏览器中查看 JSON 预览） */
+        .zhao_api-box a.zhao_api-link {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            font-size: .85rem;
+            word-break: break-all;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        .zhao_api-box a.zhao_api-link:hover { background: #2f6fed; color: #ffffff; }
+
+        /* 接口响应预览面板 */
+        .zhao_preview {
+            margin-top: 14px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .zhao_preview summary {
+            padding: 10px 16px;
+            color: var(--zhao_blue);
+            font-size: .85rem;
+            letter-spacing: .08em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .zhao_preview pre {
+            margin: 0;
+            padding: 14px 16px;
+            max-height: 320px;
+            overflow: auto;
+            border-top: 1px dashed var(--zhao_line);
+            background: #f6f9ff;
+            color: #2f4a6b;
+            font-family: Consolas, monospace;
+            font-size: .78rem;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .zhao_api-box button {
+            padding: 5px 14px;
+            border: 1px solid var(--zhao_blue);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--zhao_blue);
+            font-size: .8rem;
+            cursor: pointer;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zhao_api-box button:hover { background: var(--zhao_blue); color: #ffffff; }
+
+        /* 状态提示 */
+        .zhao_status {
+            display: none;
+            margin-top: 18px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: .9rem;
+        }
+
+        .zhao_status.zhao_loading {
+            display: block;
+            border: 1px solid var(--zhao_line);
+            background: #ffffff;
+            color: var(--zhao_sub);
+        }
+
+        .zhao_status.zhao_err {
+            display: block;
+            border: 1px solid rgba(232, 106, 90, .5);
+            background: rgba(232, 106, 90, .1);
+            color: #c04a3a;
+        }
+
+        /* 新闻列表 */
+        .zhao_news-list {
+            margin-top: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .zhao_item {
+            display: flex;
+            gap: 16px;
+            padding: 18px 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 12px;
+            background: #ffffff;
+            transition: transform .22s ease, box-shadow .22s ease;
+        }
+
+        .zhao_item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(34, 48, 74, .1);
+        }
+
+        .zhao_rank {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--zhao_blue), #7aa5f7);
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zhao_rank:nth-child(1) { background: linear-gradient(135deg, #e2543a, #f0a13c); }
+
+        .zhao_body { flex: 1; min-width: 0; }
+
+        .zhao_body h2 {
+            font-size: 1.02rem;
+            line-height: 1.5;
+        }
+
+        .zhao_body .zhao_summary {
+            margin-top: 6px;
+            color: var(--zhao_sub);
+            font-size: .86rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .zhao_meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            margin-top: 10px;
+            font-size: .78rem;
+            color: var(--zhao_sub);
+        }
+
+        .zhao_meta .zhao_cat {
+            padding: 1px 10px;
+            border-radius: 999px;
+            background: rgba(47, 111, 237, .1);
+            color: var(--zhao_blue);
+        }
+
+        .zhao_back {
+            display: inline-block;
+            margin-top: 36px;
+            padding: 8px 22px;
+            border: 1px solid var(--zhao_blue);
+            border-radius: 8px;
+            color: var(--zhao_blue);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zhao_back:hover { background: var(--zhao_blue); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zhao_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>科技新闻列表</h1>
+            <p>数据存储于 MySQL 数据库 zhao_gugong_travel 的 zhao_tech_news 表（10 条测试数据），由后端接口实时查询返回。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">后端接口</span>
+                <a class="zhao_api-link" href="http://localhost:524/api/zhao/news" target="_blank" rel="noopener">GET /api/zhao/news</a>
+                <button type="button" class="zhao_reload">重新加载</button>
+            </div>
+
+            <details class="zhao_preview">
+                <summary>接口响应预览（JSON 原文，点击展开）</summary>
+                <pre class="zhao_json">请求中……</pre>
+            </details>
+        </header>
+
+        <div class="zhao_status zhao_loading" id="zhao_loading">数据加载中，请稍候……</div>
+        <div class="zhao_status zhao_err" id="zhao_error"></div>
+
+        <main class="zhao_news-list" id="zhao_list"></main>
+
+        <a class="zhao_back" href="index.html">← 返回项目首页</a>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        var zhao_api = 'http://localhost:524/api/zhao/news';
+
+        // 接口地址链接指向真实接口，点击可在新标签页查看 JSON 原文
+        document.querySelector('.zhao_api-link').href = zhao_api;
+
+        function zhao_loadNews() {
+            var zhao_loading = document.getElementById('zhao_loading');
+            var zhao_error = document.getElementById('zhao_error');
+            var zhao_list = document.getElementById('zhao_list');
+
+            zhao_loading.className = 'zhao_status zhao_loading';
+            zhao_error.className = 'zhao_status';
+            zhao_list.innerHTML = '';
+
+            fetch(zhao_api)
+                .then(function (zhao_res) { return zhao_res.json(); })
+                .then(function (zhao_data) {
+                    // 服务器返回的数据输出到浏览器控制台
+                    console.log('[zhao_新闻接口返回]', zhao_data);
+
+                    // 接口响应预览：把返回的 JSON 原文格式化显示在页面上
+                    document.querySelector('.zhao_json').textContent = JSON.stringify(zhao_data, null, 2);
+
+                    if (zhao_data.code !== 0) {
+                        throw new Error(zhao_data.msg);
+                    }
+
+                    zhao_loading.className = 'zhao_status';
+
+                    var zhao_arr = zhao_data.data.list;
+                    document.querySelector('.zhao_head p').textContent =
+                        '数据存储于 MySQL 数据库 zhao_gugong_travel 的 zhao_tech_news 表，后端接口实时返回 ' + zhao_data.data.total + ' 条新闻。';
+
+                    for (var zhao_i = 0; zhao_i < zhao_arr.length; zhao_i++) {
+                        var zhao_n = zhao_arr[zhao_i];
+                        var zhao_li = document.createElement('article');
+                        zhao_li.className = 'zhao_item';
+
+                        var zhao_rank = document.createElement('div');
+                        zhao_rank.className = 'zhao_rank';
+                        zhao_rank.textContent = zhao_i + 1;
+
+                        var zhao_body = document.createElement('div');
+                        zhao_body.className = 'zhao_body';
+                        zhao_body.innerHTML =
+                            '<h2></h2>' +
+                            '<p class="zhao_summary"></p>' +
+                            '<div class="zhao_meta">' +
+                            '<span class="zhao_cat"></span>' +
+                            '<span class="zhao_src"></span>' +
+                            '<span class="zhao_time"></span>' +
+                            '<span class="zhao_views"></span>' +
+                            '</div>';
+
+                        zhao_body.querySelector('h2').textContent = zhao_n.zhao_title;
+                        zhao_body.querySelector('.zhao_summary').textContent = zhao_n.zhao_summary;
+                        zhao_body.querySelector('.zhao_cat').textContent = zhao_n.zhao_category;
+                        zhao_body.querySelector('.zhao_src').textContent = '来源：' + zhao_n.zhao_source;
+                        zhao_body.querySelector('.zhao_time').textContent = '发布：' + zhao_n.zhao_published_at.replace('T', ' ').slice(0, 16);
+                        zhao_body.querySelector('.zhao_views').textContent = '浏览：' + zhao_n.zhao_views.toLocaleString();
+
+                        zhao_li.appendChild(zhao_rank);
+                        zhao_li.appendChild(zhao_body);
+                        zhao_list.appendChild(zhao_li);
+                    }
+                })
+                .catch(function (zhao_err) {
+                    // 错误信息输出到浏览器控制台
+                    console.error('[zhao_新闻加载失败]', zhao_err);
+                    document.querySelector('.zhao_json').textContent = '接口请求失败：' + zhao_err.message;
+                    zhao_loading.className = 'zhao_status';
+                    zhao_error.className = 'zhao_status zhao_err';
+                    zhao_error.textContent = '✘ 新闻加载失败：' + zhao_err.message + '（请确认后端已启动，端口 524）';
+                });
+        }
+
+        document.querySelector('.zhao_reload').addEventListener('click', zhao_loadNews);
+        zhao_loadNews();
+    </script>
+</body>
+</html>

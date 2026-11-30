@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<!--
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-26 | 大模型：GLM-5.3-Flash
+功能：AI 聊天页（Supabase 版）—— 后台使用 Supabase Edge Function（zhao_ai_chat，
+      在云端调用硅基流动 DeepSeek-V4-Flash 大模型），聊天记录存入 Supabase 表
+      zhao_chat_messages（按会话 ID 区分，页面加载时自动恢复历史）；
+      supabase-js 使用本地 cdn/supabase.js；连接信息见根目录 database.md
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 聊天 · Supabase 版 - 赵婉彤 24001010524</title>
+    <script src="/works/cdn/supabase.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            height: 100vh; display: flex; flex-direction: column;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f4efe3; color: #3c2314;
+        }
+        /* ---------- 页头 ---------- */
+        .zhao_header {
+            background: linear-gradient(135deg, #2b1a12, #57351c);
+            color: #f4e8cf; padding: 14px 20px; display: flex;
+            align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+        .zhao_header h1 { font-size: 18px; letter-spacing: .16em; }
+        .zhao_header h1 small { font-size: 12px; color: #c9b892; margin-left: 10px; letter-spacing: .05em; }
+        .zhao_header .zhao_right { font-size: 12px; color: #a59273; display: flex; gap: 14px; align-items: center; }
+        .zhao_header .zhao_state::before {
+            content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+            background: #e05a3a; margin-right: 5px; vertical-align: 1px;
+        }
+        .zhao_header .zhao_state.zhao_ok::before { background: #2eb872; }
+        .zhao_header a { color: #d9a441; text-decoration: none; }
+
+        /* ---------- 消息区 ---------- */
+        .zhao_chat {
+            flex: 1; overflow-y: auto; padding: 20px 18px;
+            max-width: 860px; width: 100%; margin: 0 auto;
+        }
+        .zhao_msg { display: flex; margin-bottom: 14px; gap: 10px; align-items: flex-end; }
+        .zhao_msg.zhao_me { flex-direction: row-reverse; }
+        .zhao_avatar {
+            width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; color: #fff7e8;
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+        }
+        .zhao_msg.zhao_me .zhao_avatar { background: #1e6fa8; }
+        .zhao_bubble {
+            max-width: 72%; padding: 10px 16px; border-radius: 14px;
+            font-size: 14px; line-height: 1.75; white-space: pre-wrap; word-break: break-word;
+            background: #fffdf7; border: 1px solid #e5d8bb;
+            border-bottom-left-radius: 4px; box-shadow: 0 2px 8px rgba(60,35,20,.06);
+        }
+        .zhao_msg.zhao_me .zhao_bubble {
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+            color: #fff7e8; border: none; border-bottom-left-radius: 14px;
+            border-bottom-right-radius: 4px;
+        }
+        .zhao_time { font-size: 11px; color: #a59273; margin-bottom: 4px; }
+        .zhao_msg.zhao_me .zhao_time { text-align: right; }
+        .zhao_typing { display: none; padding: 10px 16px; }
+        .zhao_typing span {
+            display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+            background: #c8791e; margin-right: 4px; animation: zhao_blink 1.2s infinite;
+        }
+        .zhao_typing span:nth-child(2) { animation-delay: .2s; }
+        .zhao_typing span:nth-child(3) { animation-delay: .4s; }
+        @keyframes zhao_blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+        /* ---------- 输入区 ---------- */
+        .zhao_inputbar {
+            flex-shrink: 0; background: #fffdf7; border-top: 1px solid #e5d8bb;
+            padding: 14px 18px;
+        }
+        .zhao_inputwrap {
+            max-width: 860px; margin: 0 auto; display: flex; gap: 10px;
+        }
+        .zhao_input {
+            flex: 1; height: 44px; border: 1px solid #d8c9a8; border-radius: 12px;
+            padding: 0 16px; font-size: 14px; outline: none; background: #fff;
+            color: #3c2314; transition: border-color .2s, box-shadow .2s;
+        }
+        .zhao_input:focus { border-color: #c8791e; box-shadow: 0 0 0 3px rgba(200,121,30,.15); }
+        .zhao_send {
+            height: 44px; padding: 0 26px; border: none; border-radius: 12px; cursor: pointer;
+            font-size: 14px; letter-spacing: .15em; color: #fff7e8;
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+        }
+        .zhao_send:hover { opacity: .92; }
+        .zhao_send:disabled { opacity: .5; cursor: not-allowed; }
+        .zhao_hint {
+            max-width: 860px; margin: 8px auto 0; font-size: 11px; color: #a59273; text-align: center;
+        }
+        .zhao_quick { max-width: 860px; margin: 0 auto 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .zhao_quick button {
+            font-size: 12px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+            border: 1px solid #d8c9a8; background: #fff; color: #6b5b45;
+        }
+        .zhao_quick button:hover { border-color: #c8791e; color: #a8341f; }
+
+        @media (max-width: 560px) {
+            .zhao_bubble { max-width: 84%; }
+            .zhao_header h1 small { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="zhao_header">
+        <h1>宫 · 智聊 <small>AI 助手小宫 · Supabase Edge Function + DeepSeek-V4-Flash</small></h1>
+        <div class="zhao_right">
+            <span class="zhao_state" id="zhao_state">连接中…</span>
+            <a href="/">返回首页</a>
+        </div>
+    </div>
+
+    <div class="zhao_chat" id="zhao_chat"></div>
+
+    <div class="zhao_inputbar">
+        <div class="zhao_quick">
+            <button data-q="故宫门票多少钱？怎么预约？">门票预约</button>
+            <button data-q="故宫有哪些必看的展览？">必看展览</button>
+            <button data-q="推荐几件有意思的故宫文创">文创推荐</button>
+            <button data-q="故宫的开放时间是几点？周一闭馆吗？">开放时间</button>
+            <button data-q="太和殿有什么历史故事？">历史故事</button>
+        </div>
+        <div class="zhao_inputwrap">
+            <input class="zhao_input" id="zhao_input" placeholder="问问小宫：门票、展览、文创、历史…（Enter 发送）" maxlength="500">
+            <button class="zhao_send" id="zhao_send">发送</button>
+        </div>
+        <div class="zhao_hint">LLM 由 Supabase Edge Function 云端调用（硅基流动 DeepSeek-V4-Flash）· 聊天记录保存于 Supabase 云数据库</div>
+    </div>
+
+    <script>
+        /* ============ Supabase 连接（连接信息见 database.md） ============ */
+        var zhao_url = 'https://gpplujfwrxlakrergqzd.supabase.co';
+        var zhao_key = 'sb_publishable_CkBuLwZEaXlNii5xquziuQ_nU-UUHgI';
+        var zhao_client = supabase.createClient(zhao_url, zhao_key);
+        console.log('[zhao_AI聊天] Supabase 客户端创建完成：', zhao_url);
+
+        /* 会话 ID：同一浏览器复用，实现历史恢复 */
+        var zhao_session = localStorage.getItem('zhao_chat_session');
+        if (!zhao_session) {
+            zhao_session = 'zhao_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            localStorage.setItem('zhao_chat_session', zhao_session);
+        }
+        console.log('[zhao_AI聊天] 当前会话 ID：', zhao_session);
+
+        var zhao_historyCache = []; // 发给 Edge Function 的最近历史（user/assistant）
+
+        /* ============ 工具 ============ */
+        function zhao_esc(zhao_s) {
+            return String(zhao_s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function zhao_fmtTime() {
+            var zhao_d = new Date();
+            var zhao_p = function (zhao_n) { return zhao_n < 10 ? '0' + zhao_n : zhao_n; };
+            return zhao_p(zhao_d.getHours()) + ':' + zhao_p(zhao_d.getMinutes());
+        }
+        function zhao_scroll() {
+            var zhao_c = document.getElementById('zhao_chat');
+            zhao_c.scrollTop = zhao_c.scrollHeight;
+        }
+        function zhao_setState(zhao_ok, zhao_text) {
+            var zhao_el = document.getElementById('zhao_state');
+            zhao_el.className = 'zhao_state' + (zhao_ok ? ' zhao_ok' : '');
+            zhao_el.textContent = zhao_text;
+        }
+
+        /* ============ 渲染气泡 ============ */
+        function zhao_addBubble(zhao_role, zhao_text) {
+            var zhao_me = zhao_role === 'user';
+            var zhao_wrap = document.createElement('div');
+            zhao_wrap.className = 'zhao_msg' + (zhao_me ? ' zhao_me' : '');
+            zhao_wrap.innerHTML =
+                '<div class="zhao_avatar">' + (zhao_me ? '我' : '宫') + '</div>' +
+                '<div><div class="zhao_time">' + (zhao_me ? '我' : '小宫') + ' · ' + zhao_fmtTime() + '</div>' +
+                '<div class="zhao_bubble">' + zhao_esc(zhao_text) + '</div></div>';
+            document.getElementById('zhao_chat').appendChild(zhao_wrap);
+            zhao_scroll();
+        }
+        function zhao_typing(zhao_show) {
+            var zhao_chat = document.getElementById('zhao_chat');
+            var zhao_t = document.getElementById('zhao_typingBubble');
+            if (zhao_show && !zhao_t) {
+                zhao_t = document.createElement('div');
+                zhao_t.className = 'zhao_msg';
+                zhao_t.id = 'zhao_typingBubble';
+                zhao_t.innerHTML = '<div class="zhao_avatar">宫</div>' +
+                    '<div class="zhao_bubble zhao_typing" style="display:block"><span></span><span></span><span></span></div>';
+                zhao_chat.appendChild(zhao_t);
+                zhao_scroll();
+            } else if (!zhao_show && zhao_t) {
+                zhao_t.remove();
+            }
+        }
+
+        /* ============ 加载历史（从 Supabase 表按会话恢复） ============ */
+        async function zhao_loadHistory() {
+            var zhao_res = await zhao_client
+                .from('zhao_chat_messages')
+                .select('zhao_role, zhao_content, zhao_created_at')
+                .eq('zhao_session_id', zhao_session)
+                .order('zhao_created_at', { ascending: true })
+                .limit(100);
+            console.log('[zhao_AI聊天] 历史记录查询返回：', zhao_res);
+            if (zhao_res.error) {
+                console.error('[zhao_AI聊天] 历史查询失败：', zhao_res.error);
+            }
+            var zhao_rows = zhao_res.data || [];
+            if (zhao_rows.length === 0) {
+                zhao_addBubble('assistant', '您好，我是故宫文旅智能助手小宫～可以问我门票预约、展览资讯、文创推荐、古建历史等问题，随时为您解答！');
+            } else {
+                zhao_rows.forEach(function (zhao_m) {
+                    zhao_addBubble(zhao_m.zhao_role, zhao_m.zhao_content);
+                    zhao_historyCache.push({ role: zhao_m.zhao_role, content: zhao_m.zhao_content });
+                });
+            }
+            zhao_setState(true, '已连接');
+        }
+
+        /* ============ 发送消息（调用 Edge Function） ============ */
+        var zhao_sending = false;
+        async function zhao_sendMsg(zhao_text) {
+            if (zhao_sending) return;
+            zhao_text = (zhao_text || '').trim();
+            if (!zhao_text) return;
+            zhao_sending = true;
+            document.getElementById('zhao_send').disabled = true;
+            zhao_addBubble('user', zhao_text);
+            zhao_historyCache.push({ role: 'user', content: zhao_text });
+            zhao_typing(true);
+
+            var zhao_t0 = Date.now();
+            try {
+                var zhao_res = await zhao_client.functions.invoke('zhao_ai_chat', {
+                    body: {
+                        message: zhao_text,
+                        history: zhao_historyCache.slice(-10),
+                        session_id: zhao_session
+                    }
+                });
+                console.log('[zhao_AI聊天] Edge Function 返回（耗时 ' + (Date.now() - zhao_t0) + 'ms）：', zhao_res);
+                var zhao_payload = zhao_res.data;
+                if (zhao_res.error) {
+                    console.error('[zhao_AI聊天] 调用失败：', zhao_res.error);
+                    throw new Error(zhao_res.error.message || '调用失败');
+                }
+                if (!zhao_payload || zhao_payload.code !== 0) {
+                    throw new Error((zhao_payload && zhao_payload.msg) || '服务异常');
+                }
+                zhao_addBubble('assistant', zhao_payload.data.reply);
+                zhao_historyCache.push({ role: 'assistant', content: zhao_payload.data.reply });
+                zhao_setState(true, '已连接');
+            } catch (zhao_e) {
+                console.error('[zhao_AI聊天] 异常：', zhao_e);
+                zhao_addBubble('assistant', '抱歉，网络或服务开小差了（' + zhao_e.message + '），请稍后重试。');
+                zhao_setState(false, '连接异常');
+            } finally {
+                zhao_typing(false);
+                zhao_sending = false;
+                document.getElementById('zhao_send').disabled = false;
+                document.getElementById('zhao_input').focus();
+            }
+        }
+
+        /* ============ 事件绑定 ============ */
+        document.getElementById('zhao_send').addEventListener('click', function () {
+            var zhao_i = document.getElementById('zhao_input');
+            zhao_sendMsg(zhao_i.value);
+            zhao_i.value = '';
+        });
+        document.getElementById('zhao_input').addEventListener('keydown', function (zhao_e) {
+            if (zhao_e.key === 'Enter') document.getElementById('zhao_send').click();
+        });
+        document.querySelectorAll('.zhao_quick button').forEach(function (zhao_b) {
+            zhao_b.addEventListener('click', function () { zhao_sendMsg(zhao_b.getAttribute('data-q')); });
+        });
+
+        /* ============ 初始化 ============ */
+        zhao_loadHistory();
+        document.getElementById('zhao_input').focus();
+    </script>
+</body>
+</html>

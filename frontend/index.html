@@ -1,242 +1,344 @@
 <!DOCTYPE html>
 <!--
-    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-09 | 大模型：GLM-5.3-Flash
-    功能：全栈项目前端首页 —— 项目信息 + 已完成页面导航入口 + canvas 宫灯粒子背景动画
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-26 | 大模型：GLM-5.3-Flash
+功能：项目作品展示首页（站点根 /，公开访问）——
+  区块 A：精选静态作品（真实截图卡片）
+  区块 B：高级网页设计课堂实践全列表（42 个纯静态页面，/works/ 直链）
+  区块 C：后台系统介绍入口（15 个使用后台接口的系统 → intro.html?sys=key）
+  说明：使用后台接口的系统不在此直链打开，统一跳「截图+说明」介绍页
 -->
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>故宫文创在线商城 · 首页 - 赵婉彤 24001010524</title>
+    <title>赵婉彤 · 项目作品集 | 静态 HTML 作品展示</title>
     <style>
-        :root {
-            --zhao_red: #9e2b25;
-            --zhao_gold: #d9a441;
-            --zhao_ink: #2b2320;
-            --zhao_paper: #f6f0e4;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
-            min-height: 100vh;
-            color: var(--zhao_paper);
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            background: radial-gradient(ellipse at 50% -20%, #5c1712 0%, #35100d 45%, #200a08 100%);
-            overflow-x: hidden;
+            background: linear-gradient(160deg, #101d2c 0%, #1c3a52 55%, #24485f 100%);
+            color: #e8eef5; min-height: 100vh; line-height: 1.6; padding-bottom: 60px;
         }
+        #zhao_canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .6; }
 
-        /* canvas 背景动画铺满全屏 */
-        #zhao_canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-            pointer-events: none;
+        /* ---------- 页头 ---------- */
+        .zhao_head {
+            position: relative; z-index: 1; max-width: 1080px; margin: 0 auto;
+            padding: 64px 24px 30px; text-align: center;
         }
-
-        .zhao_page {
-            position: relative;
-            z-index: 1;
-            width: min(960px, 92%);
-            margin: 0 auto;
-            padding: 60px 0 80px;
+        .zhao_head .zhao_eyebrow {
+            font-size: 12px; letter-spacing: .5em; color: #d9a441; margin-bottom: 16px;
         }
-
-        /* ---------- 项目信息卡 ---------- */
-        .zhao_info {
-            padding: 34px 38px;
-            border: 1px solid rgba(217, 164, 65, .45);
-            border-radius: 16px;
-            background: rgba(43, 20, 16, .55);
-            backdrop-filter: blur(6px);
-            box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
-            text-align: center;
+        .zhao_head h1 {
+            font-size: clamp(26px, 4.5vw, 40px); letter-spacing: .18em; color: #fff;
         }
-
-        .zhao_info .zhao_badge {
-            display: inline-block;
-            margin-bottom: 14px;
-            padding: 4px 16px;
-            border: 1px solid var(--zhao_gold);
-            border-radius: 999px;
-            color: var(--zhao_gold);
-            font-size: 13px;
-            letter-spacing: .3em;
+        .zhao_head h1 span { color: #d9a441; }
+        .zhao_head p {
+            margin: 14px auto 0; max-width: 640px; font-size: 14px; color: #a7bccf;
         }
-
-        .zhao_info h1 {
-            font-size: clamp(1.8rem, 5vw, 2.8rem);
-            letter-spacing: .18em;
-            background: linear-gradient(180deg, #ffe9b8, var(--zhao_gold));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
+        .zhao_head .zhao_hl {
+            margin-top: 22px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
         }
-
-        .zhao_meta {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 12px 28px;
-            margin-top: 18px;
-            color: rgba(246, 240, 228, .85);
-            font-size: 15px;
-            letter-spacing: .08em;
+        .zhao_hl a {
+            display: inline-flex; align-items: center; gap: 8px; padding: 9px 22px;
+            border-radius: 999px; font-size: 13px; text-decoration: none; transition: all .25s;
         }
-
-        .zhao_meta b { color: var(--zhao_gold); font-weight: normal; }
-
-        /* ---------- 页面导航主体 ---------- */
-        .zhao_nav-title {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin: 46px 0 20px;
-            color: var(--zhao_gold);
-            font-size: 1.1rem;
-            letter-spacing: .25em;
+        .zhao_hl .zhao_btn-gold {
+            background: linear-gradient(135deg, #d9a441, #e9c77b); color: #1c2b3a; font-weight: bold;
         }
+        .zhao_hl .zhao_btn-gold:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(217,164,65,.35); }
+        .zhao_hl .zhao_btn-line { border: 1px solid rgba(255,255,255,.35); color: #dbe7f2; }
+        .zhao_hl .zhao_btn-line:hover { border-color: #d9a441; color: #d9a441; }
 
-        .zhao_nav-title::before,
-        .zhao_nav-title::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(217, 164, 65, .55), transparent);
+        /* ---------- 区块通用 ---------- */
+        .zhao_wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 26px 24px 0; }
+        .zhao_sec-head { display: flex; align-items: center; gap: 14px; margin: 30px 0 18px; }
+        .zhao_sec-head i {
+            width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; font-style: normal;
+            background: linear-gradient(135deg, #d9a441, #b7791f); color: #14202e;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
         }
+        .zhao_sec-head h2 { font-size: 20px; letter-spacing: .14em; color: #fff; }
+        .zhao_sec-head small { font-size: 11px; color: #7d94aa; letter-spacing: .22em; }
+        .zhao_sec-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), transparent); }
+        .zhao_sec-head .zhao_more { font-size: 12px; color: #d9a441; text-decoration: none; white-space: nowrap; }
+        .zhao_sec-head .zhao_more:hover { text-decoration: underline; }
 
-        .zhao_links {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 18px;
+        /* ---------- 区块 A 精选大卡 ---------- */
+        .zhao_feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .zhao_fcard {
+            display: block; text-decoration: none; border-radius: 14px; overflow: hidden;
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+            transition: transform .25s, box-shadow .25s, border-color .25s;
         }
-
-        .zhao_link {
-            display: block;
-            padding: 20px 22px;
-            border: 1px solid rgba(217, 164, 65, .35);
-            border-radius: 12px;
-            background: rgba(43, 20, 16, .5);
-            color: var(--zhao_paper);
-            text-decoration: none;
-            transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+        .zhao_fcard:hover { transform: translateY(-5px); border-color: rgba(217,164,65,.65); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+        .zhao_fshot {
+            height: 150px; position: relative; overflow: hidden;
+            background: linear-gradient(135deg, #22384d, #32506b);
         }
-
-        .zhao_link:hover {
-            transform: translateY(-4px);
-            border-color: var(--zhao_gold);
-            box-shadow: 0 12px 30px rgba(217, 164, 65, .18);
+        .zhao_fshot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; position: relative; z-index: 1; }
+        .zhao_fshot .zhao_fall {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 40px; color: rgba(233,199,123,.8); letter-spacing: .1em;
         }
+        .zhao_fbody { padding: 14px 16px 16px; }
+        .zhao_fbody h3 { font-size: 15px; color: #fff; letter-spacing: .06em; }
+        .zhao_fbody p { font-size: 12px; color: #9fb4c8; margin-top: 5px; line-height: 1.7; }
+        .zhao_fbody .zhao_go { display: inline-block; margin-top: 10px; font-size: 12px; color: #d9a441; }
+        .zhao_fcard.zhao_wide { grid-column: span 2; }
+        .zhao_fcard.zhao_wide .zhao_fshot { height: 180px; }
 
-        .zhao_link h2 {
-            font-size: 1.05rem;
-            letter-spacing: .1em;
+        /* ---------- 区块 B 课堂实践芯片 ---------- */
+        .zhao_chap { margin-bottom: 16px; }
+        .zhao_chap-t {
+            font-size: 12px; color: #d9a441; letter-spacing: .18em; margin-bottom: 9px;
         }
-
-        .zhao_link p {
-            margin-top: 8px;
-            color: rgba(246, 240, 228, .6);
-            font-size: .85rem;
-            line-height: 1.6;
+        .zhao_chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .zhao_chips a {
+            font-size: 12px; padding: 6px 14px; border-radius: 999px; text-decoration: none;
+            background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+            color: #c8d7e5; transition: all .2s;
         }
+        .zhao_chips a:hover { background: rgba(217,164,65,.16); border-color: #d9a441; color: #ecd39a; transform: translateY(-2px); }
 
-        .zhao_link .zhao_go {
-            display: inline-block;
-            margin-top: 12px;
-            color: var(--zhao_gold);
-            font-size: .8rem;
-            letter-spacing: .15em;
+        /* ---------- 区块 C 后台系统卡 ---------- */
+        .zhao_sys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .zhao_scard {
+            display: block; text-decoration: none; border-radius: 14px; overflow: hidden;
+            background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+            transition: transform .25s, box-shadow .25s, border-color .25s;
         }
+        .zhao_scard:hover { transform: translateY(-5px); border-color: rgba(217,164,65,.65); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+        .zhao_sshot { height: 118px; position: relative; overflow: hidden; background: linear-gradient(135deg, #1e3446, #2c4a62); }
+        .zhao_sshot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; position: relative; z-index: 1; }
+        .zhao_sshot .zhao_fall { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 32px; color: rgba(233,199,123,.75); }
+        .zhao_sbody { padding: 13px 15px 15px; }
+        .zhao_sbody h3 { font-size: 14px; color: #fff; letter-spacing: .05em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .zhao_sbody h3 em {
+            font-style: normal; font-size: 10px; padding: 2px 8px; border-radius: 999px; flex-shrink: 0;
+            background: rgba(217,164,65,.15); border: 1px solid rgba(217,164,65,.5); color: #ecd39a; letter-spacing: .05em;
+        }
+        .zhao_sbody p { font-size: 12px; color: #9fb4c8; margin-top: 6px; line-height: 1.7; }
+        .zhao_sbody .zhao_go { display: inline-block; margin-top: 9px; font-size: 12px; color: #d9a441; }
+        .zhao_snote { margin-top: 14px; font-size: 12px; color: #8ba0b5; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.2); border-radius: 10px; padding: 10px 14px; }
+        .zhao_snote b { color: #ecd39a; }
 
-        footer {
-            margin-top: 60px;
-            color: rgba(246, 240, 228, .4);
-            font-size: 12px;
-            text-align: center;
-            letter-spacing: .12em;
+        /* ---------- 页脚 ---------- */
+        .zhao_foot { position: relative; z-index: 1; text-align: center; margin-top: 46px; font-size: 12px; color: #6e8499; }
+        .zhao_foot a { color: #d9a441; text-decoration: none; }
+
+        @media (max-width: 860px) {
+            .zhao_feat, .zhao_sys { grid-template-columns: repeat(2, 1fr); }
+            .zhao_fcard.zhao_wide { grid-column: span 2; }
+        }
+        @media (max-width: 560px) {
+            .zhao_feat, .zhao_sys { grid-template-columns: 1fr; }
+            .zhao_fcard.zhao_wide { grid-column: span 1; }
         }
     </style>
 </head>
 <body>
-    <!-- canvas 背景动画：金色宫灯粒子 -->
     <canvas id="zhao_canvas"></canvas>
 
-    <div class="zhao_page">
-        <header class="zhao_info">
-            <span class="zhao_badge">VIBE CODING 全栈项目</span>
-            <h1>故宫文创在线商城</h1>
-            <div class="zhao_meta">
-                <span>姓名：<b>赵婉彤</b></span>
-                <span>学号：<b>24001010524</b></span>
-                <span>项目类别：<b>自选</b></span>
-                <span>技术栈：<b>原生三件套 + Node.js/Express + MySQL</b></span>
-            </div>
-        </header>
+    <!-- ===== 页头 ===== -->
+    <div class="zhao_head">
+        <p class="zhao_eyebrow">PORTFOLIO · STATIC WORKS</p>
+        <h1>赵婉彤<span> · </span>项目作品集</h1>
+        <p>高级网页设计课堂实践与课程大作业的静态 HTML 作品展示；使用后台接口的系统以「截图 + 说明」介绍页呈现。</p>
+        <div class="zhao_hl">
+            <a class="zhao_btn-gold" href="/auth.html">登录 / 注册 →</a>
+            <a class="zhao_btn-line" href="/works/gugong/index.html">故宫文旅宣传站</a>
+            <a class="zhao_btn-line" href="/works/index.html">课堂实践完整列表</a>
+        </div>
+    </div>
 
-        <div class="zhao_nav-title">已完成页面导航</div>
-        <nav class="zhao_links">
-            <a class="zhao_link" href="database.html">
-                <h2>数据库连接测试</h2>
-                <p>输入用户名与密码连接 MySQL，成功与错误均有提示，后端返回统一 JSON 格式。</p>
-                <span class="zhao_go">打开页面 →</span>
-            </a>
-        </nav>
+    <!-- ===== 区块 A：精选作品 ===== -->
+    <div class="zhao_wrap">
+        <div class="zhao_sec-head"><i>★</i><h2>精选作品</h2><small>FEATURED</small></div>
+        <div class="zhao_feat" id="zhao_feat"></div>
+    </div>
 
-        <footer>赵婉彤 · 24001010524 · 故宫文创在线商城 · 高级网页设计课程</footer>
+    <!-- ===== 区块 B：课堂实践全列表 ===== -->
+    <div class="zhao_wrap">
+        <div class="zhao_sec-head">
+            <i>B</i><h2>课堂实践全列表</h2><small>HTML / CSS / JS / CANVAS</small>
+            <a class="zhao_more" href="/works/index.html">完整列表页 →</a>
+        </div>
+        <div id="zhao_chaps"></div>
+    </div>
+
+    <!-- ===== 区块 C：后台系统介绍 ===== -->
+    <div class="zhao_wrap">
+        <div class="zhao_sec-head">
+            <i>C</i><h2>后台系统介绍</h2><small>SCREENSHOT &amp; GUIDE</small>
+        </div>
+        <div class="zhao_sys" id="zhao_sys"></div>
+        <p class="zhao_snote">以下系统均使用了<b>后台接口 / 云端服务</b>，按规则不直接展示，点击卡片查看<b>介绍页（含真实截图与功能说明）</b>；登录后可进入真实系统体验。</p>
+    </div>
+
+    <div class="zhao_foot">
+        赵婉彤 24001010524 · 计算机科学与技术 · <a href="/auth.html">登录</a> · <a href="/resume-zhaowantong.html">个人简历</a> · HTML + Canvas 原生实现
     </div>
 
     <script>
-        // canvas 背景动画：缓缓上浮的金色宫灯粒子
+        /* ============ 精选作品数据（截图放 frontend/images/showcase/） ============ */
+        var ZHAO_FEAT = [
+            { t: '故宫文旅宣传网站', d: '课程综合大作业：SVG 图标雪碧图 + 全局 CSS 主题站，含导航下拉与登录联动', u: '/works/gugong/index.html', s: 'zhao_shot_gugong.png', wide: true },
+            { t: 'HTML 版个人简历', d: '由 Word/PDF 简历转制的网页版，技能条动画 + 打印优化', u: '/resume-zhaowantong.html', s: 'zhao_shot_resume.png' },
+            { t: '智慧文旅数据大屏', d: '18-8 · 三列布局，中国地图 + 六图联动（本地 ECharts）', u: '/works/18-8.html', s: 'zhao_shot_18-8.png' },
+            { t: 'Three.js 3D 图表', d: '18-7 · 3D 柱状图 + 球面散点图，可拖拽旋转（本地 cdn 引入）', u: '/works/18-7.html', s: 'zhao_shot_18-7.png' },
+            { t: 'Canvas 电商订单动画', d: '18-1 · Canvas 绘制订单流转节点与动态粒子', u: '/works/18-1.html', s: 'zhao_shot_18-1.png' },
+            { t: '文学社科书城', d: '16-4 · 三标签图书切换与订阅榜联动（原生 JS 渲染）', u: '/works/16-4.html', s: 'zhao_shot_16-4.png', wide: true }
+        ];
+
+        /* ============ 课堂实践 42 页分组（与 /works/index.html 列表一致） ============ */
+        var ZHAO_CHAPS = [
+            { c: '第 2-4 章 · HTML 基础与 CSS 入门', items: [
+                ['2-1.html', 'HTML 元素'], ['2-2.html', '超链接与表格'], ['3-1.html', 'HTML 表单'],
+                ['3-2css.html', 'CSS 基础'], ['4-1 css2.html', 'CSS 进阶']] },
+            { c: '第 5-7 章 · 层叠继承 · 盒模型 · Flex 与图文布局', items: [
+                ['5-1层叠与继承.html', '层叠与继承'], ['5-2盒模型.html', '盒模型'], ['6-1flex.html', 'Flex 布局'],
+                ['6-2.html', 'Flex 实践'], ['7-1上图下文.html', '上图下文'], ['7-2左图右文.html', '左图右文']] },
+            { c: '第 8-10 章 · 选择器 · 过渡 · 动画与响应式', items: [
+                ['8-1css3选择器.html', 'CSS3 选择器'], ['9-1transition.html', 'Transition 过渡'],
+                ['10-1-animation.html', 'CSS 背景色动画'], ['10-2.html', '图片位移轮播'],
+                ['10-3.html', 'Viewport 媒体查询'], ['10-4.html', '响应式网格布局']] },
+            { c: '第 13 章 · 字体图标 · SVG 图标 · 底部导航', items: [
+                ['13-1.html', 'Font Awesome 字体图标'], ['13-2.html', 'Lucide SVG 图标'],
+                ['13-3.html', '固定底部导航（字体图标）'], ['13-4.html', '固定底部导航（SVG 图标）']] },
+            { c: '第 14-16 章 · JavaScript 数据类型 · 流程控制 · 数组与对象', items: [
+                ['14-2.html', 'JS 六种基本数据类型'], ['15-1.html', '数7游戏'], ['15-2.html', 'JS 程序结构'],
+                ['16-1.html', 'JS 数组方法'], ['16-2.html', 'JS 对象'], ['16-3.html', '浏览周排行榜'],
+                ['16-4.html', '文学社科书城']] },
+            { c: '第 17 章 · JSON · Fetch 接口 · 定时器 · Promise', items: [
+                ['17-1.html', 'JSON 数据格式'], ['17-2.html', 'Fetch 获取接口数据'], ['17-3.html', '列表与详情双页面'],
+                ['17-4.html', '接口测试工具'], ['17-5.html', '两种定时器'], ['17-6.html', 'Promise 包饺子']] },
+            { c: '第 18 章 · Canvas · SVG 架构图 · 图表可视化', items: [
+                ['18-1.html', 'Canvas 电商订单动画'], ['18-2.html', 'Canvas 电商系统架构'], ['18-3.html', '图像识别系统框架图'],
+                ['18-4.html', 'ECharts 图表练习'], ['18-6.html', '智能客服系统图示'], ['18-7.html', 'Three.js 3D 图表'],
+                ['18-8.html', '智慧文旅数据大屏']] }
+        ];
+
+        /* ============ 后台系统 15 个（直链改介绍页） ============ */
+        var ZHAO_SYS = [
+            { k: 'auth', i: '🔐', n: '登录 / 注册系统', d: 'SVG 图形验证码 + bcrypt 加密 + JWT 鉴权，全站访问闭环的第一道门' },
+            { k: 'db', i: '📊', n: '数据库看板', d: 'MySQL 9 张业务表一览：记录数统计 + 任意表数据预览' },
+            { k: 'profile', i: '👤', n: '个人中心', d: '登录用户信息卡：昵称、账号、角色、注册时间等资料展示' },
+            { k: 'chat', i: '🤖', n: 'AI 聊天', d: '调用大模型 API 的对话机器人，聊天历史持久化到 MySQL' },
+            { k: 'kb', i: '📚', n: '知识库问答', d: '上传文档 → 分块入库 → 检索式问答（RAG 雏形），支持文件管理' },
+            { k: 'service', i: '🎧', n: '智能客服', d: '面向游客咨询的智能应答系统，意图匹配 + 知识回复' },
+            { k: 'review', i: '📈', n: '评论分析', d: 'Excel 评论批量导入 + 情感分析 + 批次管理（88 条样本）' },
+            { k: 'vision', i: '🖼️', n: '识图分析', d: '上传图片调用识别能力，历史记录管理与回看' },
+            { k: 'voice', i: '🎙️', n: '语音识别', d: '音频上传转写识别，识别记录持久化与删除管理' },
+            { k: 'news', i: '📰', n: '新闻列表', d: 'MySQL 新闻数据浏览（zhao_tech_news 10 条），分页展示' },
+            { k: 'gallery', i: '🏞️', n: '景点图文', d: '故宫景点数据图文展示（zhao_spots 8 条），列表 + 详情' },
+            { k: 'database', i: '🔌', n: '数据库连接测试', d: '检测 MySQL 连接状态与基础连通性，运维排障小工具' },
+            { k: 'admin', i: '🛠️', n: '管理员后台', d: '仪表盘统计图表 + 新闻/用户/景点三实体增删改查，角色鉴权' },
+            { k: 'news-supabase', i: '☁️', n: 'Supabase 新闻列表', d: '云端 PostgreSQL 直读：20 条新闻，搜索/分类筛选/分页/详情弹窗' },
+            { k: 'chat-supabase', i: '⚡', n: 'Supabase AI 聊天', d: 'Edge Function 云端调用 DeepSeek 大模型，聊天记录存 Supabase' }
+        ];
+
+        /* ============ 渲染 ============ */
+        function zhao_fall(zhao_char) {
+            return '<div class="zhao_fall">' + zhao_char + '</div>';
+        }
+        // 区块 A
+        var zhao_a = document.getElementById('zhao_feat');
+        ZHAO_FEAT.forEach(function (z) {
+            var zhao_card = document.createElement('a');
+            zhao_card.className = 'zhao_fcard' + (z.wide ? ' zhao_wide' : '');
+            zhao_card.href = z.u;
+            zhao_card.innerHTML =
+                '<div class="zhao_fshot"><img src="/images/showcase/' + z.s + '" alt="' + z.t + '" loading="lazy" ' +
+                'onerror="this.remove()">' + zhao_fall('宫 · 静') + '</div>' +
+                '<div class="zhao_fbody"><h3>' + z.t + '</h3><p>' + z.d + '</p>' +
+                '<span class="zhao_go">打开页面 →</span></div>';
+            zhao_a.appendChild(zhao_card);
+        });
+        // 区块 B
+        var zhao_b = document.getElementById('zhao_chaps');
+        ZHAO_CHAPS.forEach(function (z) {
+            var zhao_sec = document.createElement('div');
+            zhao_sec.className = 'zhao_chap';
+            var zhao_chips = z.items.map(function (z_it) {
+                return '<a href="/works/' + encodeURIComponent(z_it[0]) + '" target="_blank">' + z_it[1] + '</a>';
+            }).join('');
+            zhao_sec.innerHTML = '<div class="zhao_chap-t">' + z.c + '</div><div class="zhao_chips">' + zhao_chips + '</div>';
+            zhao_b.appendChild(zhao_sec);
+        });
+        // 区块 C
+        var zhao_c = document.getElementById('zhao_sys');
+        ZHAO_SYS.forEach(function (z) {
+            var zhao_card = document.createElement('a');
+            zhao_card.className = 'zhao_scard';
+            zhao_card.href = '/intro.html?sys=' + encodeURIComponent(z.k);
+            zhao_card.innerHTML =
+                '<div class="zhao_sshot"><img src="/images/showcase/zhao_shot_sys_' + z.k + '.png" alt="' + z.n + '" loading="lazy" ' +
+                'onerror="this.remove()">' + zhao_fall(z.i) + '</div>' +
+                '<div class="zhao_sbody"><h3>' + z.n + '<em>后台接口</em></h3><p>' + z.d + '</p>' +
+                '<span class="zhao_go">查看介绍（截图 + 说明） →</span></div>';
+            zhao_c.appendChild(zhao_card);
+        });
+        console.log('[zhao_作品首页] 精选 ' + ZHAO_FEAT.length + ' · 实践页 ' +
+            ZHAO_CHAPS.reduce(function (z_s, z_c) { return z_s + z_c.items.length; }, 0) + ' · 后台系统 ' + ZHAO_SYS.length);
+
+        /* ============ canvas 粒子网络背景动画（金蓝配色） ============ */
         (function () {
-            var zhao_cv = document.getElementById('zhao_canvas');
-            var zhao_ctx = zhao_cv.getContext('2d');
-            var zhao_dots = [];
-
+            var zhao_cvs = document.getElementById('zhao_canvas');
+            var zhao_ctx = zhao_cvs.getContext('2d');
+            var zhao_pts = [];
+            var zhao_mouse = { x: -9999, y: -9999 };
+            var ZHAO_DENSITY = 9000;
+            var ZHAO_LINK = 150;
             function zhao_resize() {
-                zhao_cv.width = window.innerWidth;
-                zhao_cv.height = window.innerHeight;
+                zhao_cvs.width = window.innerWidth;
+                zhao_cvs.height = window.innerHeight;
+                var zhao_n = Math.floor(zhao_cvs.width * zhao_cvs.height / ZHAO_DENSITY);
+                zhao_pts = [];
+                for (var i = 0; i < zhao_n; i++) {
+                    zhao_pts.push({
+                        x: Math.random() * zhao_cvs.width, y: Math.random() * zhao_cvs.height,
+                        vx: (Math.random() - .5) * .45, vy: (Math.random() - .5) * .45,
+                        r: Math.random() * 1.8 + 1
+                    });
+                }
             }
-            zhao_resize();
-            window.addEventListener('resize', zhao_resize);
-
-            // 初始化 60 个粒子
-            for (var zhao_i = 0; zhao_i < 60; zhao_i++) {
-                zhao_dots.push({
-                    zhao_x: Math.random(),
-                    zhao_y: Math.random(),
-                    zhao_r: 1 + Math.random() * 2.6,          // 半径
-                    zhao_v: 0.0004 + Math.random() * 0.0012,  // 上浮速度
-                    zhao_a: 0.25 + Math.random() * 0.5,       // 透明度
-                    zhao_sw: Math.random() * Math.PI * 2      // 左右摆动相位
-                });
-            }
-
             function zhao_draw() {
-                zhao_ctx.clearRect(0, 0, zhao_cv.width, zhao_cv.height);
-                for (var zhao_i = 0; zhao_i < zhao_dots.length; zhao_i++) {
-                    var zhao_d = zhao_dots[zhao_i];
-                    zhao_d.zhao_y -= zhao_d.zhao_v;
-                    zhao_d.zhao_sw += 0.01;
-                    if (zhao_d.zhao_y < -0.05) {
-                        zhao_d.zhao_y = 1.05;
-                        zhao_d.zhao_x = Math.random();
-                    }
-                    var zhao_px = zhao_d.zhao_x * zhao_cv.width + Math.sin(zhao_d.zhao_sw) * 18;
-                    var zhao_py = zhao_d.zhao_y * zhao_cv.height;
-
+                zhao_ctx.clearRect(0, 0, zhao_cvs.width, zhao_cvs.height);
+                for (var i = 0; i < zhao_pts.length; i++) {
+                    var p = zhao_pts[i];
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0 || p.x > zhao_cvs.width) p.vx *= -1;
+                    if (p.y < 0 || p.y > zhao_cvs.height) p.vy *= -1;
+                    var mdx = zhao_mouse.x - p.x, mdy = zhao_mouse.y - p.y;
+                    var md = Math.sqrt(mdx * mdx + mdy * mdy);
+                    if (md < 160 && md > 0.001) { p.x += mdx / md * .35; p.y += mdy / md * .35; }
                     zhao_ctx.beginPath();
-                    zhao_ctx.arc(zhao_px, zhao_py, zhao_d.zhao_r, 0, Math.PI * 2);
-                    zhao_ctx.fillStyle = 'rgba(217, 164, 65, ' + zhao_d.zhao_a + ')';
-                    zhao_ctx.shadowColor = 'rgba(217, 164, 65, .8)';
-                    zhao_ctx.shadowBlur = 8;
+                    zhao_ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    zhao_ctx.fillStyle = 'rgba(233,199,123,.4)';
                     zhao_ctx.fill();
-                    zhao_ctx.shadowBlur = 0;
+                    for (var j = i + 1; j < zhao_pts.length; j++) {
+                        var q = zhao_pts[j];
+                        var dx = p.x - q.x, dy = p.y - q.y;
+                        var d = dx * dx + dy * dy;
+                        if (d < ZHAO_LINK * ZHAO_LINK) {
+                            var a = 1 - Math.sqrt(d) / ZHAO_LINK;
+                            zhao_ctx.beginPath();
+                            zhao_ctx.moveTo(p.x, p.y);
+                            zhao_ctx.lineTo(q.x, q.y);
+                            zhao_ctx.strokeStyle = 'rgba(217,164,65,' + (a * .22).toFixed(3) + ')';
+                            zhao_ctx.lineWidth = 1;
+                            zhao_ctx.stroke();
+                        }
+                    }
                 }
                 requestAnimationFrame(zhao_draw);
             }
+            window.addEventListener('resize', zhao_resize);
+            window.addEventListener('mousemove', function (e) { zhao_mouse.x = e.clientX; zhao_mouse.y = e.clientY; });
+            window.addEventListener('mouseout', function () { zhao_mouse.x = -9999; zhao_mouse.y = -9999; });
+            zhao_resize();
             zhao_draw();
         })();
     </script>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<!--
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-23 | 大模型：GLM-5.3-Flash
+功能：后台管理员登录页 —— 默认预填管理员账号密码，校验图形验证码，
+      登录成功且角色为"管理员"才允许进入后台管理页 admin.html
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员登录 · 故宫文旅后台管理 - 赵婉彤 24001010524</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #2b1a12 0%, #4a2417 45%, #7a3b1d 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .zhao_bg-grid {
+            position: fixed; inset: 0; pointer-events: none; opacity: .18;
+            background-image:
+                linear-gradient(rgba(217,164,65,.25) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(217,164,65,.25) 1px, transparent 1px);
+            background-size: 44px 44px;
+        }
+        .zhao_card {
+            position: relative; z-index: 1;
+            width: 420px; max-width: 94vw;
+            background: #fffdf7;
+            border: 1px solid rgba(217,164,65,.55);
+            border-radius: 14px;
+            box-shadow: 0 22px 60px rgba(0,0,0,.45);
+            padding: 34px 36px 28px;
+        }
+        .zhao_badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; letter-spacing: .18em;
+            color: #9a6b1f; border: 1px solid #d9a441;
+            padding: 4px 12px; border-radius: 999px; margin-bottom: 14px;
+        }
+        h1 { font-size: 24px; color: #3c2314; letter-spacing: .12em; margin-bottom: 6px; }
+        .zhao_sub { font-size: 13px; color: #8a7a63; margin-bottom: 22px; }
+        .zhao_field { margin-bottom: 16px; }
+        label { display: block; font-size: 13px; color: #6b5b45; margin-bottom: 6px; letter-spacing: .06em; }
+        .zhao_input {
+            width: 100%; height: 42px;
+            border: 1px solid #d8c9a8; border-radius: 8px;
+            background: #fffef9; padding: 0 12px;
+            font-size: 14px; color: #3c2314; outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .zhao_input:focus { border-color: #c8791e; box-shadow: 0 0 0 3px rgba(200,121,30,.15); }
+        .zhao_input.zhao_invalid { border-color: #c0392b; }
+        .zhao_cap-row { display: flex; gap: 10px; }
+        .zhao_cap-row .zhao_input { flex: 1; }
+        .zhao_capImg {
+            width: 132px; height: 42px; flex: none;
+            border: 1px solid #d8c9a8; border-radius: 8px;
+            cursor: pointer; overflow: hidden; background: #f6f0e4;
+        }
+        .zhao_capImg svg { width: 100%; height: 100%; display: block; }
+        .zhao_btn {
+            width: 100%; height: 44px; margin-top: 6px;
+            border: none; border-radius: 8px; cursor: pointer;
+            background: linear-gradient(135deg, #a8341f, #c8791e);
+            color: #fff7e8; font-size: 16px; letter-spacing: .3em; text-indent: .3em;
+            transition: opacity .2s, transform .15s;
+        }
+        .zhao_btn:hover { opacity: .92; }
+        .zhao_btn:active { transform: scale(.985); }
+        .zhao_btn:disabled { opacity: .6; cursor: not-allowed; }
+        .zhao_msg { min-height: 20px; margin-top: 12px; font-size: 13px; text-align: center; color: #c0392b; }
+        .zhao_msg.zhao_ok { color: #1e7e34; }
+        .zhao_hint { margin-top: 4px; font-size: 12px; color: #a59273; text-align: center; }
+        .zhao_links { margin-top: 14px; text-align: center; font-size: 12px; }
+        .zhao_links a { color: #9a6b1f; text-decoration: none; margin: 0 10px; }
+        .zhao_links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="zhao_bg-grid"></div>
+    <div class="zhao_card">
+        <span class="zhao_badge">宫 · 后台管理</span>
+        <h1>管理员登录</h1>
+        <div class="zhao_sub">故宫文旅宣传网站 · 内容与数据管理控制台</div>
+        <form id="zhao_form" autocomplete="on">
+            <div class="zhao_field">
+                <label for="zhao_user">管理员用户名</label>
+                <input class="zhao_input" type="text" id="zhao_user" maxlength="20" placeholder="管理员用户名" value="admin">
+            </div>
+            <div class="zhao_field">
+                <label for="zhao_pass">密码</label>
+                <input class="zhao_input" type="password" id="zhao_pass" maxlength="20" placeholder="密码" value="Admin@123">
+            </div>
+            <div class="zhao_field">
+                <label for="zhao_cap">图形验证码</label>
+                <div class="zhao_cap-row">
+                    <input class="zhao_input" type="text" id="zhao_cap" maxlength="6" placeholder="不区分大小写">
+                    <div class="zhao_capImg" id="zhao_capImg" title="点击刷新验证码"></div>
+                </div>
+            </div>
+            <button type="submit" class="zhao_btn" id="zhao_submit">登 录</button>
+            <div class="zhao_msg" id="zhao_msg"></div>
+        </form>
+        <div class="zhao_hint">已预填管理员账号（admin / Admin@123），输入验证码即可进入后台</div>
+        <div class="zhao_links">
+            <a href="/auth.html">返回网站登录</a>
+            <a href="/works/gugong/index.html">文旅官网首页</a>
+        </div>
+    </div>
+
+    <script>
+        var zhao_capId = '';
+        var zhao_msgEl = document.getElementById('zhao_msg');
+
+        function zhao_msg(text, ok) {
+            zhao_msgEl.textContent = text;
+            zhao_msgEl.className = 'zhao_msg' + (ok ? ' zhao_ok' : '');
+        }
+
+        // 拉取图形验证码（后端控制台会打印明文，前端仅展示 svg）
+        function zhao_loadCaptcha() {
+            console.log('[zhao_后台登录] 请求图形验证码…');
+            fetch('/api/zhao/auth/captcha')
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_d) {
+                    console.log('[zhao_后台登录] 验证码接口返回：', zhao_d);
+                    if (zhao_d.code !== 0) { zhao_msg(zhao_d.msg); return; }
+                    zhao_capId = zhao_d.data.captchaId;
+                    document.getElementById('zhao_capImg').innerHTML = zhao_d.data.svg;
+                })
+                .catch(function (zhao_e) {
+                    console.error('[zhao_后台登录] 验证码请求失败：', zhao_e);
+                    zhao_msg('网络异常，请检查后端是否启动');
+                });
+        }
+        document.getElementById('zhao_capImg').addEventListener('click', zhao_loadCaptcha);
+
+        // 已登录且是管理员则直接进入后台
+        (function zhao_checkAlready() {
+            var zhao_token = localStorage.getItem('zhao_token');
+            if (!zhao_token) { zhao_loadCaptcha(); return; }
+            fetch('/api/zhao/auth/me', { headers: { Authorization: 'Bearer ' + zhao_token } })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_d) {
+                    console.log('[zhao_后台登录] 已有登录态校验：', zhao_d);
+                    if (zhao_d.code === 0 && zhao_d.data.zhao_role === '管理员') {
+                        location.replace('/admin.html');
+                    } else {
+                        localStorage.removeItem('zhao_token');
+                        localStorage.removeItem('zhao_user');
+                        zhao_loadCaptcha();
+                    }
+                })
+                .catch(function () { zhao_loadCaptcha(); });
+        })();
+
+        // 输入错误标红
+        ['zhao_user', 'zhao_pass', 'zhao_cap'].forEach(function (zhao_id) {
+            document.getElementById(zhao_id).addEventListener('input', function () {
+                this.classList.remove('zhao_invalid');
+            });
+        });
+
+        // 提交登录
+        document.getElementById('zhao_form').addEventListener('submit', function (zhao_e) {
+            zhao_e.preventDefault();
+            var zhao_u = document.getElementById('zhao_user').value.trim();
+            var zhao_p = document.getElementById('zhao_pass').value;
+            var zhao_c = document.getElementById('zhao_cap').value.trim();
+            if (!zhao_u) { document.getElementById('zhao_user').classList.add('zhao_invalid'); zhao_msg('请输入用户名'); return; }
+            if (!zhao_p) { document.getElementById('zhao_pass').classList.add('zhao_invalid'); zhao_msg('请输入密码'); return; }
+            if (!zhao_c) { document.getElementById('zhao_cap').classList.add('zhao_invalid'); zhao_msg('请输入图形验证码'); return; }
+
+            var zhao_btn = document.getElementById('zhao_submit');
+            zhao_btn.disabled = true;
+            zhao_msg('登录中…', true);
+
+            fetch('/api/zhao/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: zhao_u, password: zhao_p, captchaId: zhao_capId, captcha: zhao_c })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_d) {
+                    console.log('[zhao_后台登录] 登录接口返回：', zhao_d);
+                    if (zhao_d.code !== 0) {
+                        zhao_msg(zhao_d.msg);
+                        document.getElementById('zhao_cap').value = '';
+                        zhao_loadCaptcha();
+                        return;
+                    }
+                    // 角色校验：仅管理员可进入后台
+                    if (zhao_d.data.user.zhao_role !== '管理员') {
+                        zhao_msg('该账号不是管理员（当前角色：' + zhao_d.data.user.zhao_role + '），无法进入后台');
+                        document.getElementById('zhao_cap').value = '';
+                        zhao_loadCaptcha();
+                        return;
+                    }
+                    localStorage.setItem('zhao_token', zhao_d.data.token);
+                    localStorage.setItem('zhao_user', JSON.stringify(zhao_d.data.user));
+                    zhao_msg('验证通过，正在进入后台管理…', true);
+                    setTimeout(function () { location.replace('/admin.html'); }, 500);
+                })
+                .catch(function (zhao_e) {
+                    console.error('[zhao_后台登录] 请求异常：', zhao_e);
+                    zhao_msg('网络异常，请检查后端是否启动');
+                    zhao_loadCaptcha();
+                })
+                .finally(function () { zhao_btn.disabled = false; });
+        });
+    </script>
+</body>
+</html>

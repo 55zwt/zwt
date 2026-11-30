@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<!--
+    功能名称：基于 Three.js 的 3D 图表（柱状图 + 散点图）
+    作者：赵婉彤（学号 524，类名前缀 zwt_ 为姓名缩写）
+    建立时间：2026-11-05
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-7 · Three.js 3D 图表 - 524 赵婉彤</title>
+    <!-- 本地引入 Three.js（已下载到 cdn 目录，不依赖外网） -->
+    <script src="cdn/three.min.js"></script>
+    <style>
+        :root {
+            --zwt_ink: #22304a;
+            --zwt_sub: #6b7a95;
+            --zwt_line: #dde5f0;
+            --zwt_blue: #2f6fed;
+            --zwt_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zwt_paper);
+            color: var(--zwt_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zwt_page {
+            width: min(1040px, 100%);
+            margin: 0 auto;
+        }
+
+        .zwt_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zwt_line);
+            border-left: 6px solid var(--zwt_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zwt_head h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+            letter-spacing: .06em;
+        }
+
+        .zwt_head p {
+            margin: 10px 0 0;
+            color: var(--zwt_sub);
+            font-size: .95rem;
+        }
+
+        .zwt_sec-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 38px 0 16px;
+            font-size: 1.15rem;
+            letter-spacing: .08em;
+        }
+
+        .zwt_sec-title::before {
+            content: "";
+            width: 8px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--zwt_blue), #7aa5f7);
+        }
+
+        .zwt_sec-title small {
+            color: var(--zwt_sub);
+            font-weight: normal;
+            font-size: .8rem;
+        }
+
+        /* 3D 图表卡片 */
+        .zwt_chart3d {
+            position: relative;
+            height: 420px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 14px;
+            background: linear-gradient(180deg, #ffffff, #eef3fb);
+            box-shadow: 0 10px 26px rgba(34, 48, 74, .07);
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        .zwt_chart3d:active { cursor: grabbing; }
+
+        .zwt_chart3d canvas { display: block; }
+
+        .zwt_chart3d .zwt_tip {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            margin: 0;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(34, 48, 74, .75);
+            color: #eaf1fd;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .zwt_chart-note {
+            margin: 10px 2px 0;
+            color: var(--zwt_sub);
+            font-size: .85rem;
+        }
+
+        .zwt_back {
+            display: inline-block;
+            margin-top: 40px;
+            padding: 8px 22px;
+            border: 1px solid var(--zwt_blue);
+            border-radius: 8px;
+            color: var(--zwt_blue);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zwt_back:hover { background: var(--zwt_blue); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zwt_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="zwt_page">
+        <header class="zwt_head">
+            <h1>基于 Three.js 的 3D 图表</h1>
+            <p>使用本地 Three.js（r128，cdn/three.min.js）绘制 3D 柱状图与 3D 散点图，支持鼠标拖拽旋转、滚轮缩放。学号 524 · 赵婉彤</p>
+        </header>
+
+        <!-- ===== 图一：3D 柱状图 ===== -->
+        <h2 class="zwt_sec-title">图一 · 全年销售额 3D 柱状图 <small>BoxGeometry 立体柱阵列</small></h2>
+        <div class="zwt_chart3d zwt_barBox">
+            <p class="zwt_tip">拖拽旋转 · 滚轮缩放</p>
+        </div>
+        <p class="zwt_chart-note">12 个月的销售额映射为柱体高度，颜色按数值由青色渐变到品红，底部平面网格辅助读数。</p>
+
+        <!-- ===== 图二：3D 散点图 ===== -->
+        <h2 class="zwt_sec-title">图二 · 用户分布 3D 散点图 <small>Points 球面点云</small></h2>
+        <div class="zwt_chart3d zwt_scatterBox">
+            <p class="zwt_tip">拖拽旋转 · 滚轮缩放</p>
+        </div>
+        <p class="zwt_chart-note">800 个采样点分布在球面上（模拟各地区用户活跃度），颜色沿球面渐变，整体缓慢自转。</p>
+
+        <a class="zwt_back" href="index.html">← 返回课程作品集</a>
+
+        <footer>赵婉彤 · 524 · 高级网页设计 · 18-7 练习页（Three.js 本地引入）</footer>
+    </div>
+
+    <script>
+        // 通用工具：创建场景（通过类名获取容器，不使用 id 选择器）
+        function zwt_createScene(zwt_box, zwt_bg) {
+            var zwt_scene = new THREE.Scene();
+            zwt_scene.background = new THREE.Color(zwt_bg);
+
+            var zwt_camera = new THREE.PerspectiveCamera(50, zwt_box.clientWidth / zwt_box.clientHeight, 0.1, 200);
+            zwt_camera.position.set(0, 9, 20);
+            zwt_camera.lookAt(0, 0, 0);
+
+            var zwt_renderer = new THREE.WebGLRenderer({ antialias: true });
+            zwt_renderer.setPixelRatio(window.devicePixelRatio);
+            zwt_renderer.setSize(zwt_box.clientWidth, zwt_box.clientHeight);
+            zwt_box.appendChild(zwt_renderer.domElement);
+
+            return { scene: zwt_scene, camera: zwt_camera, renderer: zwt_renderer, box: zwt_box };
+        }
+
+        // 通用交互：拖拽旋转 + 滚轮缩放（作用于传入的组与相机）
+        function zwt_bindControl(zwt_view, zwt_group) {
+            var zwt_dragging = false;
+            var zwt_lastX = 0, zwt_lastY = 0;
+
+            zwt_view.box.addEventListener('mousedown', function (zwt_e) {
+                zwt_dragging = true;
+                zwt_lastX = zwt_e.clientX;
+                zwt_lastY = zwt_e.clientY;
+            });
+            window.addEventListener('mouseup', function () { zwt_dragging = false; });
+            window.addEventListener('mousemove', function (zwt_e) {
+                if (!zwt_dragging) return;
+                zwt_group.rotation.y += (zwt_e.clientX - zwt_lastX) * 0.008;
+                zwt_group.rotation.x += (zwt_e.clientY - zwt_lastY) * 0.005;
+                zwt_group.rotation.x = Math.max(-0.9, Math.min(0.9, zwt_group.rotation.x));
+                zwt_lastX = zwt_e.clientX;
+                zwt_lastY = zwt_e.clientY;
+            });
+            zwt_view.box.addEventListener('wheel', function (zwt_e) {
+                zwt_e.preventDefault();
+                var zwt_d = zwt_e.deltaY > 0 ? 1.1 : 0.9;
+                zwt_camera.position.multiplyScalar(zwt_d);
+                var zwt_r = zwt_camera.position.length();
+                if (zwt_r < 10) zwt_camera.position.multiplyScalar(10 / zwt_r);
+                if (zwt_r > 45) zwt_camera.position.multiplyScalar(45 / zwt_r);
+            }, { passive: false });
+            // 触屏拖动
+            zwt_view.box.addEventListener('touchmove', function (zwt_e) {
+                var zwt_t = zwt_e.touches[0];
+                if (zwt_dragging) {
+                    zwt_group.rotation.y += (zwt_t.clientX - zwt_lastX) * 0.008;
+                    zwt_lastX = zwt_t.clientX;
+                } else {
+                    zwt_dragging = true;
+                    zwt_lastX = zwt_t.clientX;
+                }
+                zwt_e.preventDefault();
+            }, { passive: false });
+        }
+
+        // 通用动画循环 + 自适应
+        function zwt_animate(zwt_view, zwt_onFrame) {
+            (function zwt_loop() {
+                requestAnimationFrame(zwt_loop);
+                zwt_onFrame();
+                zwt_view.renderer.render(zwt_view.scene, zwt_view.camera);
+            })();
+            window.addEventListener('resize', function () {
+                zwt_view.camera.aspect = zwt_view.box.clientWidth / zwt_view.box.clientHeight;
+                zwt_view.camera.updateProjectionMatrix();
+                zwt_view.renderer.setSize(zwt_view.box.clientWidth, zwt_view.box.clientHeight);
+            });
+        }
+
+        // ===================== 图一：3D 柱状图 =====================
+        (function () {
+            var zwt_view = zwt_createScene(document.querySelector('.zwt_barBox'), 0xf7fafe);
+            var zwt_group = new THREE.Group();
+            zwt_view.scene.add(zwt_group);
+            zwt_view.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+            var zwt_light = new THREE.DirectionalLight(0xffffff, 0.75);
+            zwt_light.position.set(8, 14, 10);
+            zwt_view.scene.add(zwt_light);
+
+            // 12 个月的销售额数据
+            var zwt_data = [86, 92, 105, 98, 120, 135, 128, 142, 156, 149, 168, 185];
+            var zwt_gap = 1.5;
+
+            for (var zwt_i = 0; zwt_i < 12; zwt_i++) {
+                var zwt_h = zwt_data[zwt_i] / 22;
+                // 颜色随数值从青色渐变到品红
+                var zwt_col = new THREE.Color().setHSL(0.5 - (zwt_data[zwt_i] - 86) / 185 * 0.5 + 0.5, 0.72, 0.55);
+                var zwt_bar = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.9, zwt_h, 0.9),
+                    new THREE.MeshPhongMaterial({ color: zwt_col, shininess: 60 })
+                );
+                zwt_bar.position.set((zwt_i - 5.5) * zwt_gap, zwt_h / 2, 0);
+                zwt_group.add(zwt_bar);
+
+                // 顶部数值大小的高亮薄片
+                var zwt_cap = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.9, 0.08, 0.9),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                zwt_cap.position.set((zwt_i - 5.5) * zwt_gap, zwt_h + 0.04, 0);
+                zwt_group.add(zwt_cap);
+            }
+
+            // 底部网格
+            var zwt_grid = new THREE.GridHelper(20, 20, 0xb9cdf3, 0xdde5f0);
+            zwt_grid.position.y = -0.01;
+            zwt_group.add(zwt_grid);
+
+            zwt_bindControl(zwt_view, zwt_group);
+            zwt_animate(zwt_view, function () {
+                zwt_group.rotation.y += 0.0035; // 无操作时缓慢自转
+            });
+        })();
+
+        // ===================== 图二：3D 散点图 =====================
+        (function () {
+            var zwt_view = zwt_createScene(document.querySelector('.zwt_scatterBox'), 0x101a2e);
+            var zwt_group = new THREE.Group();
+            zwt_view.scene.add(zwt_group);
+
+            // 球面点云：800 个采样点
+            var zwt_count = 800;
+            var zwt_pos = new Float32Array(zwt_count * 3);
+            var zwt_colors = new Float32Array(zwt_count * 3);
+            var zwt_col = new THREE.Color();
+
+            for (var zwt_i = 0; zwt_i < zwt_count; zwt_i++) {
+                // 均匀球面分布
+                var zwt_theta = Math.random() * Math.PI * 2;
+                var zwt_phi = Math.acos(2 * Math.random() - 1);
+                var zwt_r = 6 + Math.random() * 0.6;
+                zwt_pos[zwt_i * 3] = zwt_r * Math.sin(zwt_phi) * Math.cos(zwt_theta);
+                zwt_pos[zwt_i * 3 + 1] = zwt_r * Math.cos(zwt_phi);
+                zwt_pos[zwt_i * 3 + 2] = zwt_r * Math.sin(zwt_phi) * Math.sin(zwt_theta);
+
+                // 颜色沿 y 轴渐变：南半球青 -> 赤道金 -> 北半球品红
+                zwt_col.setHSL(0.5 - zwt_pos[zwt_i * 3 + 1] / 14, 0.8, 0.6);
+                zwt_colors[zwt_i * 3] = zwt_col.r;
+                zwt_colors[zwt_i * 3 + 1] = zwt_col.g;
+                zwt_colors[zwt_i * 3 + 2] = zwt_col.b;
+            }
+
+            var zwt_geo = new THREE.BufferGeometry();
+            zwt_geo.setAttribute('position', new THREE.BufferAttribute(zwt_pos, 3));
+            zwt_geo.setAttribute('color', new THREE.BufferAttribute(zwt_colors, 3));
+
+            var zwt_points = new THREE.Points(zwt_geo, new THREE.PointsMaterial({
+                size: 0.22,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.9
+            }));
+            zwt_group.add(zwt_points);
+
+            // 内部参考球（半透明线框）
+            zwt_group.add(new THREE.Mesh(
+                new THREE.SphereGeometry(6, 24, 16),
+                new THREE.MeshBasicMaterial({ color: 0x3a5b9e, wireframe: true, transparent: true, opacity: 0.18 })
+            ));
+
+            zwt_bindControl(zwt_view, zwt_group);
+            zwt_animate(zwt_view, function () {
+                zwt_group.rotation.y += 0.004;
+                zwt_points.rotation.y -= 0.0012; // 点云与线框轻微差速，产生流动感
+            });
+        })();
+    </script>
+</body>
+</html>

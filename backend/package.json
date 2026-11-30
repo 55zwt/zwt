@@ -1,15 +1,21 @@
 {
-  "name": "zhao-gugong-backend",
+  "name": "zhao-gugong-travel-backend",
   "version": "1.0.0",
-  "description": "故宫文创在线商城 - 后端服务（Node.js + Express + MySQL）",
+  "description": "故宫文旅宣传网站 - 后端服务（Node.js + Express + MySQL）",
   "main": "app.js",
   "scripts": {
     "start": "node app.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.22.3",
-    "mysql2": "^3.24.6"
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "mysql2": "^3.24.6",
+    "pdf-parse": "^2.4.5",
+    "svg-captcha": "^1.4.0",
+    "xlsx": "^0.18.5"
   }
 }

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-19 | 大模型：Kimi-K3.1-Pro
+    功能：个人中心（受保护页面）—— 页面加载时携带 localStorage 中的 JWT 请求 /api/zhao/auth/me，
+          验证通过才展示内容，否则跳转登录页，以此演示"登录状态可保持"；
+          支持退出登录（清除 token）并展示接口链接与响应预览
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 · 故宫文旅宣传网站 - 赵婉彤 24001010524</title>
+    <style>
+        :root {
+            --zhao_red: #9e2b25;
+            --zhao_red-dark: #6f1d19;
+            --zhao_gold: #d9a441;
+            --zhao_ink: #2b2320;
+            --zhao_paper: #f6f0e4;
+            --zhao_line: #e7dccb;
+            --zhao_sub: #857a70;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            color: var(--zhao_ink);
+            background:
+                radial-gradient(circle at 88% -4%, rgba(217,164,65,.18) 0%, transparent 42%),
+                var(--zhao_paper);
+            padding: 40px 16px 60px;
+        }
+        .zhao_page { width: min(760px, 100%); margin: 0 auto; }
+        .zhao_head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 22px 26px; border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_red); border-radius: 14px;
+            background: #fffdf8; box-shadow: 0 10px 26px rgba(158,43,37,.08);
+        }
+        .zhao_head h1 { font-size: 1.4rem; letter-spacing: .15em; }
+        .zhao_head p { margin-top: 4px; color: var(--zhao_sub); font-size: .85rem; }
+        .zhao_logout {
+            padding: 8px 18px; border: 1px solid var(--zhao_red); border-radius: 8px;
+            background: var(--zhao_red); color: #fff4df; font-size: .88rem;
+            font-family: inherit; cursor: pointer; letter-spacing: .1em;
+            transition: background .2s;
+        }
+        .zhao_logout:hover { background: var(--zhao_red-dark); }
+
+        .zhao_card {
+            margin-top: 22px; padding: 24px 26px;
+            border: 1px solid var(--zhao_line); border-radius: 14px;
+            background: #fffdf8;
+        }
+        .zhao_avatar {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--zhao_red), var(--zhao_gold));
+            color: #fff4df; font-size: 1.8rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            letter-spacing: 0; float: left; margin-right: 18px;
+        }
+        .zhao_info h2 { font-size: 1.25rem; letter-spacing: .08em; color: var(--zhao_red); }
+        .zhao_info .zhao_role {
+            display: inline-block; margin-top: 4px; padding: 2px 12px;
+            border-radius: 999px; background: rgba(217,164,65,.18);
+            color: #8a6a1f; font-size: .76rem; letter-spacing: .1em;
+        }
+        .zhao_meta {
+            clear: both; margin-top: 18px; padding-top: 16px;
+            border-top: 1px dashed var(--zhao_line);
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px;
+            font-size: .88rem;
+        }
+        .zhao_meta div { color: var(--zhao_sub); }
+        .zhao_meta b { color: var(--zhao_ink); font-weight: normal; margin-left: 6px; }
+
+        .zhao_api-box {
+            margin-top: 22px; padding: 12px 16px;
+            border: 1px dashed rgba(158,43,37,.45); border-radius: 10px;
+            background: rgba(158,43,37,.05); font-size: .82rem;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        }
+        .zhao_api-box .zhao_label { color: var(--zhao_red); font-weight: bold; letter-spacing: .1em; }
+        .zhao_api-box code {
+            padding: 3px 10px; border-radius: 6px; background: var(--zhao_ink);
+            color: #f0d9a8; font-family: Consolas, monospace; word-break: break-all;
+        }
+        .zhao_preview {
+            margin-top: 14px; border: 1px solid var(--zhao_line); border-radius: 10px;
+            background: #fffdf8; overflow: hidden;
+        }
+        .zhao_preview summary {
+            padding: 10px 16px; color: var(--zhao_red); font-size: .85rem;
+            letter-spacing: .08em; cursor: pointer; user-select: none;
+        }
+        .zhao_preview pre {
+            margin: 0; padding: 14px 16px; max-height: 280px; overflow: auto;
+            border-top: 1px dashed var(--zhao_line); background: #fbf6ea;
+            color: #4a3a2a; font-family: Consolas, monospace;
+            font-size: .76rem; line-height: 1.65; white-space: pre-wrap; word-break: break-all;
+        }
+        .zhao_note {
+            margin-top: 18px; padding: 12px 16px; border-radius: 10px;
+            background: rgba(46,125,50,.08); border: 1px solid rgba(46,125,50,.3);
+            color: #2e7d32; font-size: .84rem; line-height: 1.7;
+        }
+        .zhao_back { margin-top: 28px; text-align: center; }
+        .zhao_back a { color: var(--zhao_red); text-decoration: none; font-size: .88rem; }
+        .zhao_back a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <div>
+                <h1>个人中心</h1>
+                <p>受保护页面：仅登录用户可访问，演示 JWT 登录态保持</p>
+            </div>
+            <button class="zhao_logout" id="zhao_logout">退出登录</button>
+        </header>
+
+        <div class="zhao_card" id="zhao_userCard" style="display:none">
+            <div class="zhao_avatar" id="zhao_avatar">游</div>
+            <div class="zhao_info">
+                <h2 id="zhao_nickname">—</h2>
+                <span class="zhao_role" id="zhao_role">—</span>
+            </div>
+            <div class="zhao_meta">
+                <div>用户 ID：<b id="zhao_id">—</b></div>
+                <div>用户名：<b id="zhao_username">—</b></div>
+                <div>手机号：<b id="zhao_phone">—</b></div>
+                <div>注册时间：<b id="zhao_created">—</b></div>
+            </div>
+        </div>
+
+        <div class="zhao_api-box">
+            <span class="zhao_label">受保护接口</span>
+            <code>GET /api/zhao/auth/me （Authorization: Bearer &lt;token&gt;）</code>
+        </div>
+
+        <details class="zhao_preview">
+            <summary>接口响应预览（JSON 原文，点击展开）</summary>
+            <pre class="zhao_json" id="zhao_json">请求中……</pre>
+        </details>
+
+        <div class="zhao_note" id="zhao_note">
+            登录态保持说明：登录成功后 JWT 存入浏览器 localStorage，刷新本页或关闭浏览器后重新打开，
+            仍会携带 token 请求 <code>/api/zhao/auth/me</code>，验证通过即保持登录（token 7 天有效）。
+        </div>
+
+        <div class="zhao_back">
+            <a href="db.html">查看数据库看板 →</a>　|　
+            <a href="index.html">← 返回项目首页</a>
+        </div>
+    </div>
+
+    <script>
+        var zhao_apiBase = '/api/zhao/auth';
+        var zhao_token = localStorage.getItem('zhao_token');
+
+        if (!zhao_token) {
+            // 无 token，直接回登录页
+            window.location.href = '/auth.html';
+        } else {
+            fetch(zhao_apiBase + '/me', {
+                headers: { 'Authorization': 'Bearer ' + zhao_token }
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    // 服务器返回的数据输出到浏览器控制台
+                    console.log('[zhao_当前用户接口返回]', zhao_data);
+                    document.getElementById('zhao_json').textContent = JSON.stringify(zhao_data, null, 2);
+
+                    if (zhao_data.code !== 0) {
+                        // token 无效或过期，清除并跳转登录
+                        localStorage.removeItem('zhao_token');
+                        localStorage.removeItem('zhao_user');
+                        alert('登录已过期，请重新登录');
+                        window.location.href = '/auth.html';
+                        return;
+                    }
+                    var zhao_u = zhao_data.data;
+                    document.getElementById('zhao_userCard').style.display = 'block';
+                    document.getElementById('zhao_avatar').textContent = (zhao_u.zhao_nickname || '游').charAt(0);
+                    document.getElementById('zhao_nickname').textContent = zhao_u.zhao_nickname;
+                    document.getElementById('zhao_role').textContent = zhao_u.zhao_role;
+                    document.getElementById('zhao_id').textContent = zhao_u.zhao_id;
+                    document.getElementById('zhao_username').textContent = zhao_u.zhao_username;
+                    document.getElementById('zhao_phone').textContent = zhao_u.zhao_phone || '未填写';
+                    document.getElementById('zhao_created').textContent =
+                        (zhao_u.zhao_created_at || '').replace('T', ' ').slice(0, 19);
+                })
+                .catch(function (zhao_err) {
+                    console.error('[zhao_当前用户请求失败]', zhao_err);
+                    document.getElementById('zhao_json').textContent = '请求失败：' + zhao_err;
+                });
+        }
+
+        // 退出登录：清除本地 token，调用后端 logout 后跳转登录
+        document.getElementById('zhao_logout').addEventListener('click', function () {
+            fetch(zhao_apiBase + '/logout', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    console.log('[zhao_退出登录返回]', zhao_data);
+                })
+                .catch(function () {})
+                .finally(function () {
+                    localStorage.removeItem('zhao_token');
+                    localStorage.removeItem('zhao_user');
+                    window.location.href = '/auth.html';
+                });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-19 | 大模型：Kimi-K3.1-Pro
+    功能：注册页 —— 表单基本控件 + 前端校验（用户名/密码/确认密码/手机号）+ 图形验证码；
+          密码由后端 bcrypt 加密后存入 MySQL，注册成功跳转到登录页
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 · 故宫文旅宣传网站 - 赵婉彤 24001010524</title>
+    <style>
+        :root {
+            --zhao_red: #9e2b25;
+            --zhao_red-dark: #6f1d19;
+            --zhao_gold: #d9a441;
+            --zhao_ink: #2b2320;
+            --zhao_paper: #f6f0e4;
+            --zhao_line: #e7dccb;
+            --zhao_sub: #857a70;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            color: var(--zhao_ink);
+            background:
+                radial-gradient(circle at 50% -10%, rgba(217,164,65,.25) 0%, transparent 55%),
+                linear-gradient(160deg, #3a110d 0%, #200a08 100%);
+            display: flex; align-items: center; justify-content: center;
+            padding: 40px 16px;
+        }
+        .zhao_card {
+            width: min(460px, 100%);
+            border: 1px solid rgba(217,164,65,.45);
+            border-radius: 18px;
+            background: var(--zhao_paper);
+            box-shadow: 0 24px 60px rgba(0,0,0,.45);
+            padding: 32px 32px 28px;
+            position: relative;
+        }
+        .zhao_card::before {
+            content: "";
+            position: absolute; top: 0; left: 0; right: 0; height: 6px;
+            background: linear-gradient(90deg, var(--zhao_red), var(--zhao_gold), var(--zhao_red));
+            border-radius: 18px 18px 0 0;
+        }
+        .zhao_title {
+            text-align: center; font-size: 1.5rem; letter-spacing: .25em;
+            color: var(--zhao_red); margin-bottom: 4px;
+        }
+        .zhao_subtitle {
+            text-align: center; color: var(--zhao_sub);
+            font-size: .82rem; letter-spacing: .1em; margin-bottom: 20px;
+        }
+        .zhao_grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .zhao_field { margin-bottom: 14px; }
+        .zhao_field label {
+            display: block; font-size: .86rem; color: var(--zhao_ink);
+            margin-bottom: 5px; letter-spacing: .05em;
+        }
+        .zhao_input {
+            width: 100%; padding: 10px 12px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #fffdf8;
+            font-size: .92rem; font-family: inherit; color: var(--zhao_ink);
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .zhao_input:focus {
+            outline: none; border-color: var(--zhao_red);
+            box-shadow: 0 0 0 3px rgba(158,43,37,.12);
+        }
+        .zhao_input.zhao_invalid {
+            border-color: #c0392b; box-shadow: 0 0 0 3px rgba(192,57,43,.12);
+        }
+        .zhao_captcha-row { display: flex; gap: 10px; }
+        .zhao_captcha-row .zhao_input { flex: 1; }
+        .zhao_captcha-img {
+            width: 130px; height: 42px; flex: none;
+            border: 1px solid var(--zhao_line); border-radius: 10px;
+            background: var(--zhao_paper); cursor: pointer; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            transition: border-color .2s;
+        }
+        .zhao_captcha-img:hover { border-color: var(--zhao_gold); }
+        .zhao_captcha-img svg { width: 100%; height: 100%; display: block; }
+        .zhao_btn {
+            width: 100%; padding: 12px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, var(--zhao_red), var(--zhao_red-dark));
+            color: #fff4df; font-size: 1rem; letter-spacing: .2em;
+            font-family: inherit; cursor: pointer;
+            transition: transform .15s, box-shadow .2s, opacity .2s;
+        }
+        .zhao_btn:hover { box-shadow: 0 8px 20px rgba(158,43,37,.4); transform: translateY(-1px); }
+        .zhao_btn:active { transform: translateY(0); }
+        .zhao_btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+        .zhao_msg {
+            min-height: 20px; margin: 12px 0 0; font-size: .85rem; text-align: center; color: #c0392b;
+        }
+        .zhao_msg.zhao_ok { color: #2e7d32; }
+        .zhao_foot { margin-top: 16px; text-align: center; font-size: .85rem; color: var(--zhao_sub); }
+        .zhao_foot a { color: var(--zhao_red); text-decoration: none; }
+        .zhao_foot a:hover { text-decoration: underline; }
+        .zhao_tip { font-size: .74rem; color: var(--zhao_sub); margin-top: 4px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <form class="zhao_card" id="zhao_form" autocomplete="on">
+        <h1 class="zhao_title">注 册</h1>
+        <p class="zhao_subtitle">故宫文旅宣传网站 · 创建账户</p>
+
+        <div class="zhao_grid">
+            <div class="zhao_field">
+                <label for="zhao_username">用户名</label>
+                <input class="zhao_input" type="text" id="zhao_username" maxlength="20" placeholder="3-20 位字母数字下划线">
+            </div>
+            <div class="zhao_field">
+                <label for="zhao_nickname">昵称</label>
+                <input class="zhao_input" type="text" id="zhao_nickname" maxlength="20" placeholder="选填，默认同用户名">
+            </div>
+        </div>
+
+        <div class="zhao_field">
+            <label for="zhao_phone">手机号</label>
+            <input class="zhao_input" type="tel" id="zhao_phone" maxlength="11" placeholder="选填，11 位大陆手机号">
+        </div>
+
+        <div class="zhao_grid">
+            <div class="zhao_field">
+                <label for="zhao_password">密码</label>
+                <input class="zhao_input" type="password" id="zhao_password" maxlength="20" placeholder="6-20 位">
+            </div>
+            <div class="zhao_field">
+                <label for="zhao_confirm">确认密码</label>
+                <input class="zhao_input" type="password" id="zhao_confirm" maxlength="20" placeholder="再次输入密码">
+            </div>
+        </div>
+        <p class="zhao_tip">密码经 bcrypt 加密后存储，数据库中不保存明文。</p>
+
+        <div class="zhao_field" style="margin-top:14px">
+            <label for="zhao_captcha">图形验证码</label>
+            <div class="zhao_captcha-row">
+                <input class="zhao_input" type="text" id="zhao_captcha" maxlength="6" placeholder="点击图片刷新">
+                <div class="zhao_captcha-img" id="zhao_captchaImg" title="点击刷新验证码"></div>
+            </div>
+        </div>
+
+        <button type="submit" class="zhao_btn" id="zhao_submit">注 册</button>
+        <div class="zhao_msg" id="zhao_msg"></div>
+
+        <div class="zhao_foot">
+            已有账号？<a href="login.html">去登录 →</a> &nbsp;·&nbsp; <a href="index.html">返回首页</a>
+        </div>
+    </form>
+
+    <script>
+        var zhao_apiBase = '/api/zhao/auth';
+        var zhao_captchaId = '';
+        var zhao_form = document.getElementById('zhao_form');
+        var zhao_msg = document.getElementById('zhao_msg');
+        var zhao_submit = document.getElementById('zhao_submit');
+
+        function zhao_loadCaptcha() {
+            fetch(zhao_apiBase + '/captcha')
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    console.log('[zhao_验证码接口返回]', zhao_data);
+                    if (zhao_data.code === 0) {
+                        zhao_captchaId = zhao_data.data.captchaId;
+                        document.getElementById('zhao_captchaImg').innerHTML = zhao_data.data.svg;
+                    } else {
+                        zhao_showMsg(zhao_data.msg, false);
+                    }
+                })
+                .catch(function (zhao_err) {
+                    console.error('[zhao_验证码请求失败]', zhao_err);
+                    zhao_showMsg('验证码加载失败，请检查后端是否启动', false);
+                });
+        }
+        document.getElementById('zhao_captchaImg').addEventListener('click', zhao_loadCaptcha);
+        zhao_loadCaptcha();
+
+        function zhao_showMsg(zhao_text, zhao_ok) {
+            zhao_msg.textContent = zhao_text;
+            zhao_msg.className = 'zhao_msg' + (zhao_ok ? ' zhao_ok' : '');
+        }
+        function zhao_setInvalid(zhao_el, zhao_invalid) {
+            zhao_el.classList.toggle('zhao_invalid', zhao_invalid);
+        }
+
+        // 实时取消已标红的输入框
+        ['zhao_username', 'zhao_phone', 'zhao_password', 'zhao_confirm', 'zhao_captcha'].forEach(function (zhao_id) {
+            document.getElementById(zhao_id).addEventListener('input', function () {
+                zhao_setInvalid(this, false);
+            });
+        });
+
+        zhao_form.addEventListener('submit', function (zhao_e) {
+            zhao_e.preventDefault();
+            var zhao_u = document.getElementById('zhao_username');
+            var zhao_n = document.getElementById('zhao_nickname');
+            var zhao_ph = document.getElementById('zhao_phone');
+            var zhao_p = document.getElementById('zhao_password');
+            var zhao_p2 = document.getElementById('zhao_confirm');
+            var zhao_c = document.getElementById('zhao_captcha');
+
+            var zhao_uVal = zhao_u.value.trim();
+            var zhao_phVal = zhao_ph.value.trim();
+            var zhao_pVal = zhao_p.value;
+            var zhao_p2Val = zhao_p2.value;
+            var zhao_cVal = zhao_c.value.trim();
+
+            [zhao_u, zhao_ph, zhao_p, zhao_p2, zhao_c].forEach(function (el) { zhao_setInvalid(el, false); });
+
+            // 前端表单校验（与后端规则保持一致）
+            if (!zhao_uVal) { zhao_setInvalid(zhao_u, true); zhao_showMsg('请输入用户名', false); return; }
+            if (!/^[a-zA-Z0-9_]{3,20}$/.test(zhao_uVal)) {
+                zhao_setInvalid(zhao_u, true); zhao_showMsg('用户名需为 3-20 位字母、数字或下划线', false); return;
+            }
+            if (zhao_phVal && !/^1[3-9]\d{9}$/.test(zhao_phVal)) {
+                zhao_setInvalid(zhao_ph, true); zhao_showMsg('手机号格式不正确（11 位大陆手机号）', false); return;
+            }
+            if (zhao_pVal.length < 6 || zhao_pVal.length > 20) {
+                zhao_setInvalid(zhao_p, true); zhao_showMsg('密码长度需为 6-20 位', false); return;
+            }
+            if (zhao_pVal !== zhao_p2Val) {
+                zhao_setInvalid(zhao_p, true); zhao_setInvalid(zhao_p2, true);
+                zhao_showMsg('两次输入的密码不一致', false); return;
+            }
+            if (!zhao_cVal) { zhao_setInvalid(zhao_c, true); zhao_showMsg('请输入图形验证码', false); return; }
+
+            zhao_submit.disabled = true;
+            zhao_showMsg('注册中…', true);
+
+            fetch(zhao_apiBase + '/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: zhao_uVal,
+                    nickname: zhao_n.value.trim() || zhao_uVal,
+                    phone: zhao_phVal,
+                    password: zhao_pVal,
+                    confirmPassword: zhao_p2Val,
+                    captchaId: zhao_captchaId,
+                    captcha: zhao_cVal
+                })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    // 服务器返回的数据输出到浏览器控制台
+                    console.log('[zhao_注册接口返回]', zhao_data);
+                    zhao_submit.disabled = false;
+                    if (zhao_data.code === 0) {
+                        zhao_showMsg(zhao_data.msg + '，即将跳转登录…', true);
+                        setTimeout(function () { window.location.href = '/auth.html'; }, 1000);
+                    } else {
+                        zhao_showMsg(zhao_data.msg, false);
+                        zhao_c.value = '';
+                        zhao_loadCaptcha(); // 注册失败刷新验证码
+                    }
+                })
+                .catch(function (zhao_err) {
+                    console.error('[zhao_注册请求失败]', zhao_err);
+                    zhao_submit.disabled = false;
+                    zhao_showMsg('网络异常，请检查后端是否启动', false);
+                });
+        });
+    </script>
+</body>
+</html>

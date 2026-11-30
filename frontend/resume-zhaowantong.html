@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<!--
+姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-26 | 大模型：GLM-5.3-Flash
+功能：个人简历 HTML 版（赵婉彤 · Java 开发/后端开发方向）
+     依据本人 PDF 简历（赵婉彤.pdf）设计；
+     canvas 粒子网络背景动画；支持 A4 打印（@media print 隐藏画布与阴影）
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赵婉彤 · 个人简历 - Java 开发工程师 / 后端开发工程师</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+            background: linear-gradient(160deg, #eef2f8 0%, #f6f1e8 100%);
+            color: #2c3440; line-height: 1.6; padding: 28px 12px 60px;
+        }
+        /* ---------- canvas 背景动画 ---------- */
+        #zhao_canvas {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .55;
+        }
+
+        /* ---------- 简历主卡 ---------- */
+        .zhao_resume {
+            position: relative; z-index: 1; max-width: 920px; margin: 0 auto;
+            background: rgba(255,255,255,.96); border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(30,58,95,.16), 0 2px 8px rgba(30,58,95,.08);
+            overflow: hidden;
+        }
+
+        /* ---------- 顶部个人信息 ---------- */
+        .zhao_head {
+            position: relative; padding: 40px 46px 30px;
+            background: linear-gradient(135deg, #14314f 0%, #1e5580 55%, #2b6ca3 100%);
+            color: #f2f7fd;
+        }
+        .zhao_head::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+            background: linear-gradient(90deg, #d9a441, #e9c77b, #d9a441);
+        }
+        .zhao_head-top { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+        .zhao_avatar {
+            width: 86px; height: 86px; border-radius: 50%; flex-shrink: 0;
+            background: linear-gradient(135deg, #d9a441, #e9c77b);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 34px; font-weight: 700; color: #14314f; letter-spacing: 2px;
+            box-shadow: 0 6px 18px rgba(0,0,0,.25); border: 3px solid rgba(255,255,255,.75);
+        }
+        .zhao_name h1 { font-size: 30px; letter-spacing: .28em; font-weight: 700; }
+        .zhao_name p { font-size: 14px; color: #bcd3e8; margin-top: 6px; letter-spacing: .06em; }
+        .zhao_intend {
+            display: inline-block; margin-top: 10px; padding: 5px 16px; border-radius: 999px;
+            background: rgba(217,164,65,.18); border: 1px solid rgba(217,164,65,.55);
+            color: #ecd39a; font-size: 13px; letter-spacing: .05em;
+        }
+        .zhao_contacts {
+            margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px 22px;
+            font-size: 13px; color: #cfe0ef;
+        }
+        .zhao_contacts span { display: inline-flex; align-items: center; gap: 6px; }
+        .zhao_contacts b {
+            width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+            background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; color: #ecd39a;
+        }
+        .zhao_edu-line {
+            margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.25);
+            font-size: 13px; color: #d8e6f3; letter-spacing: .03em;
+        }
+        .zhao_edu-line b { color: #ecd39a; }
+
+        /* ---------- 正文 ---------- */
+        .zhao_body { padding: 34px 46px 44px; }
+
+        .zhao_sec { margin-bottom: 30px; }
+        .zhao_sec-title {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+        }
+        .zhao_sec-title i {
+            width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+            background: linear-gradient(135deg, #1e5580, #2b6ca3); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-style: normal; font-size: 14px; font-weight: 700;
+            box-shadow: 0 4px 10px rgba(30,85,128,.3);
+        }
+        .zhao_sec-title h2 { font-size: 19px; color: #14314f; letter-spacing: .18em; }
+        .zhao_sec-title small { font-size: 11px; color: #9aa8b8; letter-spacing: .2em; font-weight: 400; }
+        .zhao_sec-title::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, #c9d6e4, transparent);
+        }
+
+        /* 核心优势 4 卡片 */
+        .zhao_grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .zhao_card {
+            background: #f7fafd; border: 1px solid #e2eaf3; border-left: 3px solid #2b6ca3;
+            border-radius: 10px; padding: 14px 16px; transition: transform .2s, box-shadow .2s;
+        }
+        .zhao_card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(30,58,95,.12); }
+        .zhao_card h3 { font-size: 14px; color: #1e5580; margin-bottom: 6px; letter-spacing: .05em; }
+        .zhao_card p { font-size: 13px; color: #55606d; line-height: 1.7; }
+
+        /* 时间行 */
+        .zhao_row { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+        .zhao_row b { font-size: 15px; color: #14314f; letter-spacing: .03em; }
+        .zhao_row span { font-size: 12px; color: #8493a3; white-space: nowrap; }
+        .zhao_sub { font-size: 12px; color: #2b6ca3; margin-bottom: 10px; letter-spacing: .02em; }
+
+        /* 列表 */
+        .zhao_list { list-style: none; }
+        .zhao_list li {
+            position: relative; padding-left: 18px; margin-bottom: 8px;
+            font-size: 13px; color: #414d5b; line-height: 1.75;
+        }
+        .zhao_list li::before {
+            content: '▪'; position: absolute; left: 0; top: 0; color: #d9a441;
+        }
+        .zhao_list b { color: #1e5580; }
+
+        /* 技能标签 */
+        .zhao_skill { margin-bottom: 13px; }
+        .zhao_skill-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 7px; font-size: 13px;
+        }
+        .zhao_skill-head b { color: #14314f; letter-spacing: .04em; }
+        .zhao_skill-head span { font-size: 11px; padding: 2px 10px; border-radius: 999px; }
+        .zhao_lv-hi { background: #e3f2e8; color: #1f7a45; border: 1px solid #bfe3cd; }
+        .zhao_lv-md { background: #e8f0fb; color: #2b6ca3; border: 1px solid #c4d9f0; }
+        .zhao_lv-lo { background: #f3f4f6; color: #6b7684; border: 1px solid #dde1e7; }
+        .zhao_bar { height: 7px; border-radius: 999px; background: #e8edf3; overflow: hidden; }
+        .zhao_bar i {
+            display: block; height: 100%; width: 0; border-radius: 999px;
+            background: linear-gradient(90deg, #1e5580, #2b6ca3);
+            transition: width 1.1s cubic-bezier(.22,.8,.36,1);
+        }
+        .zhao_tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+        .zhao_tags em {
+            font-style: normal; font-size: 12px; padding: 3px 12px; border-radius: 999px;
+            background: #fff; border: 1px solid #d5e0ec; color: #4a5866;
+        }
+        .zhao_tags em:hover { border-color: #2b6ca3; color: #1e5580; background: #f2f7fd; }
+
+        /* 实践时间线 */
+        .zhao_timeline { position: relative; padding-left: 24px; }
+        .zhao_timeline::before {
+            content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px;
+            background: linear-gradient(180deg, #c4d9f0, #e2eaf3);
+        }
+        .zhao_proj { position: relative; padding-bottom: 26px; }
+        .zhao_proj::before {
+            content: ''; position: absolute; left: -24px; top: 6px; width: 12px; height: 12px;
+            border-radius: 50%; background: #fff; border: 3px solid #2b6ca3;
+            box-shadow: 0 0 0 4px rgba(43,108,163,.12);
+        }
+        .zhao_proj-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+        .zhao_proj-tags em {
+            font-style: normal; font-size: 11px; padding: 2px 10px; border-radius: 6px;
+            background: #eef4fb; color: #2b6ca3; border: 1px solid #d3e2f2;
+        }
+
+        /* 荣誉与自评 */
+        .zhao_quote {
+            background: linear-gradient(135deg, #f7fafd, #fdfaf2);
+            border: 1px solid #e8e2d2; border-radius: 12px; padding: 16px 20px;
+            font-size: 13px; color: #4a5462; line-height: 1.85;
+        }
+
+        .zhao_link {
+            display: inline-flex; align-items: center; gap: 8px; margin-right: 18px;
+            font-size: 13px; color: #1e5580; text-decoration: none;
+            padding: 8px 18px; border-radius: 10px; border: 1px solid #c9d9ea;
+            background: #f5f9fd; transition: all .2s;
+        }
+        .zhao_link:hover { background: #1e5580; color: #fff; border-color: #1e5580; box-shadow: 0 8px 18px rgba(30,85,128,.28); }
+
+        /* 页脚 */
+        .zhao_foot {
+            text-align: center; padding: 14px; font-size: 11px; color: #9aa8b8;
+            border-top: 1px dashed #e2eaf3;
+        }
+
+        @media (max-width: 640px) {
+            .zhao_head, .zhao_body { padding-left: 22px; padding-right: 22px; }
+            .zhao_grid2 { grid-template-columns: 1fr; }
+            .zhao_name h1 { font-size: 24px; }
+        }
+
+        /* ---------- 打印优化 ---------- */
+        @media print {
+            body { background: #fff; padding: 0; }
+            #zhao_canvas { display: none; }
+            .zhao_resume { box-shadow: none; border-radius: 0; max-width: none; }
+            .zhao_sec { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="zhao_canvas"></canvas>
+
+    <div class="zhao_resume">
+        <!-- ===== 顶部个人信息 ===== -->
+        <div class="zhao_head">
+            <div class="zhao_head-top">
+                <div class="zhao_avatar">赵</div>
+                <div class="zhao_name">
+                    <h1>赵婉彤</h1>
+                    <p>ZHAO WANTONG · 计算机科学与技术 · 本科在读（2028 届）</p>
+                    <div class="zhao_intend">求职意向：Java 开发工程师 / 后端开发工程师</div>
+                </div>
+            </div>
+            <div class="zhao_contacts">
+                <span><b>电</b>156-4239-9255</span>
+                <span><b>邮</b>wantong_0505@qq.com</span>
+                <span><b>址</b>辽宁省·大连市</span>
+                <span><b>性</b>女</span>
+                <span><b>历</b>本科</span>
+            </div>
+            <div class="zhao_edu-line">
+                出生年月 <b>2006-05</b>&nbsp;&nbsp;|&nbsp;&nbsp;大连东软信息学院 · 计算机科学与技术（本科）· <b>2024.09 – 2028.06</b>&nbsp;&nbsp;|&nbsp;&nbsp;<b>CET-4</b>
+            </div>
+        </div>
+
+        <div class="zhao_body">
+            <!-- ===== 核心优势 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>★</i><h2>核心优势</h2><small>CORE STRENGTHS</small></div>
+                <div class="zhao_grid2">
+                    <div class="zhao_card">
+                        <h3>Java 后端基础</h3>
+                        <p>掌握 Java 基础、MySQL 数据库与 SpringBoot 框架，独立完成数据库表设计与后端接口编写，实现用户登录、数据增删改查等完整功能。</p>
+                    </div>
+                    <div class="zhao_card">
+                        <h3>工程实践能力</h3>
+                        <p>使用 Git 管理代码版本，配合前端完成接口联调；负责代码调试与 BUG 排查，撰写项目说明文档，完成项目答辩。</p>
+                    </div>
+                    <div class="zhao_card">
+                        <h3>前端与多端视野</h3>
+                        <p>熟悉 HTML / CSS，了解 ArkUI（鸿蒙）应用开发与 Web 前端开发基础，能与前端高效协作、理解页面与接口的衔接。</p>
+                    </div>
+                    <div class="zhao_card">
+                        <h3>综合素质</h3>
+                        <p>担任院团委学生会生活部部长，统筹部门事务与校园活动；具备良好的沟通协调、任务安排与问题处理能力。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 教育背景 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>①</i><h2>教育背景</h2><small>EDUCATION</small></div>
+                <div class="zhao_row">
+                    <b>大连东软信息学院 ｜ 计算机科学与技术（本科）</b>
+                    <span>2024.09 – 2028.06</span>
+                </div>
+                <ul class="zhao_list">
+                    <li><b>主修课程：</b>Java 程序设计、数据结构、计算机网络、数据库原理、操作系统、C 语言、Web 前端开发、软件工程</li>
+                    <li><b>专业能力：</b>掌握 Java 基础、MySQL 数据库、SpringBoot 框架，熟悉 HTML / CSS、ArkUI 开发；了解路由交换、计算机网络原理，具备基础项目调试、问题排查能力。</li>
+                </ul>
+            </div>
+
+            <!-- ===== 专业技能 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>②</i><h2>专业技能</h2><small>SKILLS</small></div>
+
+                <div class="zhao_skill">
+                    <div class="zhao_skill-head"><b>后端开发</b><span class="zhao_lv-md">掌握</span></div>
+                    <div class="zhao_bar"><i data-zhao-w="75%"></i></div>
+                    <div class="zhao_tags"><em>Java</em><em>SpringBoot</em><em>MySQL</em><em>接口设计与联调</em><em>增删改查</em><em>登录鉴权</em></div>
+                </div>
+
+                <div class="zhao_skill">
+                    <div class="zhao_skill-head"><b>前端与多端</b><span class="zhao_lv-md">掌握</span></div>
+                    <div class="zhao_bar"><i data-zhao-w="62%"></i></div>
+                    <div class="zhao_tags"><em>HTML</em><em>CSS</em><em>Web 前端开发</em><em>ArkUI（鸿蒙）</em></div>
+                </div>
+
+                <div class="zhao_skill">
+                    <div class="zhao_skill-head"><b>数据库与网络</b><span class="zhao_lv-md">掌握</span></div>
+                    <div class="zhao_bar"><i data-zhao-w="68%"></i></div>
+                    <div class="zhao_tags"><em>MySQL</em><em>数据库原理</em><em>计算机网络基础</em><em>路由交换基础配置</em></div>
+                </div>
+
+                <div class="zhao_skill">
+                    <div class="zhao_skill-head"><b>开发工具</b><span class="zhao_lv-hi">熟练</span></div>
+                    <div class="zhao_bar"><i data-zhao-w="82%"></i></div>
+                    <div class="zhao_tags"><em>Git</em><em>VS Code</em><em>IDEA</em><em>OpenCode</em><em>版本管理与联调</em></div>
+                </div>
+
+                <div class="zhao_skill">
+                    <div class="zhao_skill-head"><b>其他语言</b><span class="zhao_lv-lo">了解</span></div>
+                    <div class="zhao_bar"><i data-zhao-w="45%"></i></div>
+                    <div class="zhao_tags"><em>C 语言</em><em>C++</em><em>软件工程</em><em>操作系统基础</em></div>
+                </div>
+            </div>
+
+            <!-- ===== 实践经历 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>③</i><h2>实践经历</h2><small>EXPERIENCE</small></div>
+                <div class="zhao_timeline">
+
+                    <div class="zhao_proj">
+                        <div class="zhao_row">
+                            <b>校内课程项目 · 后端开发（实践项目）</b>
+                            <span>2025.09 – 2025.12</span>
+                        </div>
+                        <p class="zhao_sub">SpringBoot + MySQL 简易管理系统</p>
+                        <ul class="zhao_list">
+                            <li>基于 SpringBoot + MySQL 开发简易管理系统，独立完成<b>数据库表设计</b>与<b>后端接口编写</b>，实现用户登录、数据增删改查等基础功能。</li>
+                            <li>使用 Git 管理代码版本，配合前端完成接口联调；负责代码调试、BUG 排查，撰写项目说明文档，完成项目答辩。</li>
+                        </ul>
+                        <div class="zhao_proj-tags"><em>SpringBoot</em><em>MySQL</em><em>接口开发</em><em>Git</em><em>接口联调</em><em>项目答辩</em></div>
+                    </div>
+
+                    <div class="zhao_proj">
+                        <div class="zhao_row">
+                            <b>院团委学生会 · 生活部部长（校内经历）</b>
+                            <span>2025.10 – 至今</span>
+                        </div>
+                        <ul class="zhao_list">
+                            <li>负责部门日常事务统筹，组织开展宿舍文化、暖心帮扶等校园活动。</li>
+                            <li>对接班级同学收集反馈，协调部门成员分工，跟进活动策划、落地与总结；锻炼沟通协调、任务安排与问题处理能力，具备良好的团队协作意识与执行力。</li>
+                        </ul>
+                        <div class="zhao_proj-tags"><em>活动统筹</em><em>团队协作</em><em>沟通协调</em><em>执行力</em></div>
+                    </div>
+
+                    <div class="zhao_proj">
+                        <div class="zhao_row">
+                            <b>校园迎新志愿服务 · 志愿者（社会实践）</b>
+                            <span>2026.09</span>
+                        </div>
+                        <ul class="zhao_list">
+                            <li>负责新生引导、路线指引与报到咨询，协助新生完成入校手续。</li>
+                            <li>耐心解答新生及家长疑问，配合团队完成物资分发；锻炼沟通表达能力，提升服务意识与临场应变能力。</li>
+                        </ul>
+                        <div class="zhao_proj-tags"><em>志愿服务</em><em>沟通表达</em><em>临场应变</em></div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ===== 荣誉奖励 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>④</i><h2>荣誉奖励</h2><small>HONORS</small></div>
+                <ul class="zhao_list">
+                    <li><b>学业三等奖学金</b>　学业成绩表现优良，获得校级奖学金表彰。</li>
+                    <li><b>校级程序设计竞赛优秀奖</b>　在程序设计类竞赛中获得校级奖项，具备一定的算法与编码实践能力。</li>
+                    <li><b>CET-4（英语四级）</b>　具备英文技术文档的基础阅读能力。</li>
+                </ul>
+            </div>
+
+            <!-- ===== 技能证书 ===== -->
+            <div class="zhao_sec">
+                <div class="zhao_sec-title"><i>⑤</i><h2>技能证书</h2><small>CERTIFICATES</small></div>
+                <ul class="zhao_list">
+                    <li><b>语言：</b>CET-4（英语四级）</li>
+                    <li><b>开发：</b>Java、C++、MySQL、SpringBoot、HTML、CSS、ArkUI</li>
+                    <li><b>工具：</b>Git、VS Code、IDEA、MySQL、OpenCode</li>
+                    <li><b>其他：</b>计算机网络基础，熟悉路由交换基础配置</li>
+                </ul>
+            </div>
+
+            <!-- ===== 自我评价 ===== -->
+            <div class="zhao_sec" style="margin-bottom:8px">
+                <div class="zhao_sec-title"><i>⑥</i><h2>自我评价</h2><small>SELF EVALUATION</small></div>
+                <div class="zhao_quote">
+                    本人为计算机相关专业本科生，熟悉 Java 后端开发、数据库、计算机网络等专业知识，具备基础的代码编写、调试能力。学习能力强，乐于钻研新技术，遇到问题可以独立查阅资料排查解决。做事认真踏实，有良好的团队协作意识，对待项目和实验有耐心，愿意在后端开发岗位持续学习积累，快速适应岗位需求。
+                </div>
+            </div>
+        </div>
+
+        <div class="zhao_foot">赵婉彤 · Java 开发工程师 / 后端开发工程师 · 本简历由 HTML + Canvas 动画原生实现，支持打印（Ctrl+P 另存为 PDF）</div>
+    </div>
+
+    <script>
+        /* ============ canvas 粒子网络背景动画 ============ */
+        (function () {
+            var zhao_cvs = document.getElementById('zhao_canvas');
+            var zhao_ctx = zhao_cvs.getContext('2d');
+            var zhao_pts = [];
+            var zhao_mouse = { x: -9999, y: -9999 };
+            var ZHAO_DENSITY = 9000;   // 每 9000px² 一个粒子
+            var ZHAO_LINK = 150;       // 连线距离阈值
+
+            function zhao_resize() {
+                zhao_cvs.width = window.innerWidth;
+                zhao_cvs.height = window.innerHeight;
+                var zhao_n = Math.floor(zhao_cvs.width * zhao_cvs.height / ZHAO_DENSITY);
+                zhao_pts = [];
+                for (var i = 0; i < zhao_n; i++) {
+                    zhao_pts.push({
+                        x: Math.random() * zhao_cvs.width,
+                        y: Math.random() * zhao_cvs.height,
+                        vx: (Math.random() - .5) * .45,
+                        vy: (Math.random() - .5) * .45,
+                        r: Math.random() * 1.8 + 1
+                    });
+                }
+            }
+
+            function zhao_draw() {
+                zhao_ctx.clearRect(0, 0, zhao_cvs.width, zhao_cvs.height);
+                for (var i = 0; i < zhao_pts.length; i++) {
+                    var p = zhao_pts[i];
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0 || p.x > zhao_cvs.width) p.vx *= -1;
+                    if (p.y < 0 || p.y > zhao_cvs.height) p.vy *= -1;
+
+                    // 鼠标轻微吸引
+                    var mdx = zhao_mouse.x - p.x, mdy = zhao_mouse.y - p.y;
+                    var md = Math.sqrt(mdx * mdx + mdy * mdy);
+                    if (md < 160 && md > 0.001) { p.x += mdx / md * .35; p.y += mdy / md * .35; }
+
+                    // 粒子
+                    zhao_ctx.beginPath();
+                    zhao_ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    zhao_ctx.fillStyle = 'rgba(30,85,128,.35)';
+                    zhao_ctx.fill();
+
+                    // 连线
+                    for (var j = i + 1; j < zhao_pts.length; j++) {
+                        var q = zhao_pts[j];
+                        var dx = p.x - q.x, dy = p.y - q.y;
+                        var d = dx * dx + dy * dy;
+                        if (d < ZHAO_LINK * ZHAO_LINK) {
+                            var a = 1 - Math.sqrt(d) / ZHAO_LINK;
+                            zhao_ctx.beginPath();
+                            zhao_ctx.moveTo(p.x, p.y);
+                            zhao_ctx.lineTo(q.x, q.y);
+                            zhao_ctx.strokeStyle = 'rgba(30,85,128,' + (a * .18).toFixed(3) + ')';
+                            zhao_ctx.lineWidth = 1;
+                            zhao_ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(zhao_draw);
+            }
+
+            window.addEventListener('resize', zhao_resize);
+            window.addEventListener('mousemove', function (e) { zhao_mouse.x = e.clientX; zhao_mouse.y = e.clientY; });
+            window.addEventListener('mouseout', function () { zhao_mouse.x = -9999; zhao_mouse.y = -9999; });
+            zhao_resize();
+            zhao_draw();
+        })();
+
+        /* ============ 技能条进入视口时生长动画 ============ */
+        (function () {
+            var zhao_bars = document.querySelectorAll('.zhao_bar i');
+            var zhao_io = new IntersectionObserver(function (zhao_entries) {
+                zhao_entries.forEach(function (zhao_en) {
+                    if (zhao_en.isIntersecting) {
+                        zhao_en.target.style.width = zhao_en.target.getAttribute('data-zhao-w');
+                        zhao_io.unobserve(zhao_en.target);
+                    }
+                });
+            }, { threshold: .3 });
+            zhao_bars.forEach(function (zhao_b) { zhao_io.observe(zhao_b); });
+        })();
+    </script>
+</body>
+</html>

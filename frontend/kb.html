@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-12 | 大模型：DeepSeek-V4.1-Flash
+    功能：知识库管理页（RAG）—— 上传本地 PDF/TXT 文件，后端解析文本分块存入 MySQL，
+          页面展示文件列表并支持删除，接口返回的数据与错误信息均输出到浏览器控制台
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_ink: #1c2740;
+            --zhao_sub: #6b7a95;
+            --zhao_line: #dde5f0;
+            --zhao_blue: #2f6fed;
+            --zhao_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page {
+            width: min(900px, 100%);
+            margin: 0 auto;
+        }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_head h1 {
+            font-size: clamp(1.3rem, 3.4vw, 1.8rem);
+            letter-spacing: .06em;
+        }
+
+        .zhao_head p {
+            margin-top: 8px;
+            color: var(--zhao_sub);
+            font-size: .92rem;
+        }
+
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(47, 111, 237, .45);
+            border-radius: 10px;
+            background: rgba(47, 111, 237, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .1em;
+        }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        /* 上传模块 */
+        .zhao_upload {
+            margin-top: 22px;
+            padding: 24px 30px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_upload-title {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+            margin-bottom: 14px;
+        }
+
+        .zhao_upload-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .zhao_file-name {
+            color: var(--zhao_sub);
+            font-size: .88rem;
+        }
+
+        .zhao_btn {
+            padding: 9px 24px;
+            border: none;
+            border-radius: 10px;
+            background: var(--zhao_blue);
+            color: #ffffff;
+            font-size: .9rem;
+            letter-spacing: .1em;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .zhao_btn:hover { background: #1f5ad6; }
+        .zhao_btn:active { transform: scale(.97); }
+        .zhao_btn:disabled { background: #9db4dd; cursor: not-allowed; }
+
+        .zhao_btn.zhao_ghost {
+            background: #ffffff;
+            color: var(--zhao_blue);
+            border: 1px solid var(--zhao_blue);
+        }
+
+        .zhao_btn.zhao_ghost:hover { background: rgba(47, 111, 237, .08); }
+
+        .zhao_btn.zhao_danger {
+            background: #ffffff;
+            color: #b03030;
+            border: 1px solid #e4a3a3;
+            padding: 4px 14px;
+            font-size: .8rem;
+        }
+
+        .zhao_btn.zhao_danger:hover { background: #fdecec; }
+
+        .zhao_upload-tip {
+            margin-top: 12px;
+            color: var(--zhao_sub);
+            font-size: .82rem;
+        }
+
+        .zhao_upload-status {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: .86rem;
+            display: none;
+        }
+
+        .zhao_upload-status.zhao_ok { display: block; background: #e9f7ee; border: 1px solid #b4dfc3; color: #1e7a43; }
+        .zhao_upload-status.zhao_fail { display: block; background: #fdecec; border: 1px solid #f3b6b6; color: #b03030; }
+
+        /* 文件列表 */
+        .zhao_list {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            overflow: hidden;
+        }
+
+        .zhao_list-title {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--zhao_line);
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+        }
+
+        .zhao_table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .86rem;
+        }
+
+        .zhao_table th, .zhao_table td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--zhao_line);
+            word-break: break-all;
+        }
+
+        .zhao_table th {
+            background: #f2f6fd;
+            color: var(--zhao_sub);
+            font-weight: normal;
+            letter-spacing: .08em;
+        }
+
+        .zhao_table tr:hover td { background: #f8fafd; }
+
+        .zhao_type-tag {
+            display: inline-block;
+            padding: 1px 10px;
+            border-radius: 999px;
+            font-size: .78rem;
+            background: #1c2740;
+            color: #9fe3b4;
+            text-transform: uppercase;
+        }
+
+        .zhao_empty {
+            padding: 26px;
+            text-align: center;
+            color: var(--zhao_sub);
+            font-size: .88rem;
+        }
+
+        footer {
+            margin-top: 30px;
+            color: var(--zhao_sub);
+            font-size: 12px;
+            text-align: center;
+            letter-spacing: .12em;
+        }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>知识库管理（RAG）</h1>
+            <p>上传本地 PDF / TXT 文件，后端自动解析文本、切分语料块并存入 MySQL，为 AI 智能客服提供专属知识来源。接口返回的数据与错误信息均输出到浏览器控制台（F12 查看）。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">上传接口</span>
+                <code>POST /api/zhao/kb/upload</code>
+                <span class="zhao_label">列表接口</span>
+                <code>GET /api/zhao/kb/files</code>
+                <span class="zhao_label">删除接口</span>
+                <code>DELETE /api/zhao/kb/files/:id</code>
+            </div>
+        </header>
+
+        <!-- 知识库文件上传模块 -->
+        <section class="zhao_upload">
+            <div class="zhao_upload-title">上传知识库文件</div>
+            <div class="zhao_upload-bar">
+                <button class="zhao_btn zhao_ghost" id="zhao_pick" type="button">选择文件</button>
+                <span class="zhao_file-name" id="zhao_file_name">未选择文件（支持 .txt / .pdf，不超过 5MB）</span>
+                <button class="zhao_btn" id="zhao_upload_btn" type="button" disabled>上传并解析</button>
+            </div>
+            <div class="zhao_upload-status" id="zhao_status"></div>
+            <p class="zhao_upload-tip">提示：项目根目录 kb_docs/ 中已准备两个测试文件（故宫开放时间与购票指南.txt、故宫参观服务指南.pdf），可直接选用上传。</p>
+            <input type="file" id="zhao_file" accept=".txt,.pdf" hidden>
+        </section>
+
+        <!-- 知识库文件列表 -->
+        <section class="zhao_list">
+            <div class="zhao_list-title">知识库文件列表（<span id="zhao_total">0</span> 个文件）</div>
+            <table class="zhao_table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>文件名称</th>
+                        <th>类型</th>
+                        <th>大小</th>
+                        <th>语料块</th>
+                        <th>上传时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="zhao_tbody"></tbody>
+            </table>
+            <div class="zhao_empty" id="zhao_empty">知识库暂无文件</div>
+        </section>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        (function () {
+            var zhao_api = '/api/zhao/kb';
+            var zhao_file_input = document.getElementById('zhao_file');
+            var zhao_file_name = document.getElementById('zhao_file_name');
+            var zhao_pick_btn = document.getElementById('zhao_pick');
+            var zhao_upload_btn = document.getElementById('zhao_upload_btn');
+            var zhao_status = document.getElementById('zhao_status');
+            var zhao_tbody = document.getElementById('zhao_tbody');
+            var zhao_empty = document.getElementById('zhao_empty');
+            var zhao_total_el = document.getElementById('zhao_total');
+
+            function zhao_show_status(zhao_text, zhao_ok) {
+                zhao_status.textContent = zhao_text;
+                zhao_status.className = 'zhao_upload-status ' + (zhao_ok ? 'zhao_ok' : 'zhao_fail');
+            }
+
+            // 加载知识库文件列表
+            function zhao_load_list() {
+                fetch(zhao_api + '/files')
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【知识库文件列表接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        var zhao_list = zhao_json.data.list || [];
+                        zhao_total_el.textContent = zhao_list.length;
+                        zhao_tbody.innerHTML = '';
+                        zhao_empty.style.display = zhao_list.length ? 'none' : 'block';
+                        zhao_list.forEach(function (zhao_f) {
+                            var zhao_tr = document.createElement('tr');
+                            var zhao_size_kb = (zhao_f.zhao_size / 1024).toFixed(1) + ' KB';
+                            zhao_tr.innerHTML =
+                                '<td>' + zhao_f.zhao_id + '</td>' +
+                                '<td>' + zhao_f.zhao_name + '</td>' +
+                                '<td><span class="zhao_type-tag">' + zhao_f.zhao_type + '</span></td>' +
+                                '<td>' + zhao_size_kb + '</td>' +
+                                '<td>' + zhao_f.zhao_chunk_count + ' 块</td>' +
+                                '<td>' + new Date(zhao_f.zhao_created_at).toLocaleString('zh-CN') + '</td>' +
+                                '<td><button class="zhao_btn zhao_danger" data-id="' + zhao_f.zhao_id + '">删除</button></td>';
+                            zhao_tbody.appendChild(zhao_tr);
+                        });
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【知识库文件列表获取失败】', zhao_err);
+                        zhao_empty.style.display = 'block';
+                    });
+            }
+
+            // 删除文件（事件委托）
+            zhao_tbody.addEventListener('click', function (zhao_e) {
+                if (!zhao_e.target.classList.contains('zhao_danger')) return;
+                var zhao_id = zhao_e.target.getAttribute('data-id');
+                if (!confirm('确定删除该知识库文件及其全部语料块吗？')) return;
+                fetch(zhao_api + '/files/' + zhao_id, { method: 'DELETE' })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【删除接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        zhao_show_status(zhao_json.msg, true);
+                        zhao_load_list();
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【删除失败】', zhao_err);
+                        zhao_show_status('删除失败：' + zhao_err.message, false);
+                    });
+            });
+
+            // 选择文件
+            zhao_pick_btn.addEventListener('click', function () { zhao_file_input.click(); });
+            zhao_file_input.addEventListener('change', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (zhao_f) {
+                    zhao_file_name.textContent = '已选择：' + zhao_f.name + '（' + (zhao_f.size / 1024).toFixed(1) + ' KB）';
+                    zhao_upload_btn.disabled = false;
+                    zhao_status.className = 'zhao_upload-status';
+                }
+            });
+
+            // 上传并解析
+            zhao_upload_btn.addEventListener('click', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (!zhao_f) return;
+                var zhao_fd = new FormData();
+                zhao_fd.append('zhao_file', zhao_f);
+                zhao_upload_btn.disabled = true;
+                zhao_upload_btn.textContent = '上传解析中…';
+                console.log('【上传文件】', zhao_f.name, zhao_f.size, '字节');
+
+                fetch(zhao_api + '/upload', { method: 'POST', body: zhao_fd })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【上传接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        zhao_show_status('上传解析成功：' + zhao_json.data.zhao_name + '，共切分 ' + zhao_json.data.zhao_chunk_count + ' 个语料块', true);
+                        zhao_file_input.value = '';
+                        zhao_file_name.textContent = '未选择文件（支持 .txt / .pdf，不超过 5MB）';
+                        zhao_upload_btn.disabled = true;
+                        zhao_load_list();
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【上传失败】', zhao_err);
+                        zhao_show_status('上传解析失败：' + zhao_err.message, false);
+                    })
+                    .finally(function () {
+                        zhao_upload_btn.textContent = '上传并解析';
+                    });
+            });
+
+            zhao_load_list();
+        })();
+    </script>
+</body>
+</html>

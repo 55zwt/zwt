@@ -8,7 +8,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>数据库连接测试 · 故宫文创在线商城 - 赵婉彤</title>
+    <title>数据库连接测试 · 故宫文旅宣传网站 - 赵婉彤</title>
     <style>
         :root {
             --zhao_red: #9e2b25;
@@ -140,20 +140,21 @@
 
         .zhao_back:hover { color: var(--zhao_gold); }
     </style>
+    <script src="js/zhao_auth_guard.js"></script>
 </head>
 <body>
     <div class="zhao_card">
         <h1>数据库连接测试</h1>
-        <p class="zhao_sub">输入 MySQL 的用户名与密码，由后端尝试连接数据库。<br>留空则使用 backend/.env 中配置的默认账号。</p>
+        <p class="zhao_sub">输入 MySQL 的用户名与密码，由后端尝试连接数据库。<br>已预填默认账号（root / 123456），可直接点击测试。</p>
 
         <form class="zhao_form" id="zhao_form">
             <div class="zhao_field">
                 <label for="zhao_user">用户名</label>
-                <input type="text" id="zhao_user" name="username" placeholder="例如 root" autocomplete="off">
+                <input type="text" id="zhao_user" name="username" value="root" placeholder="例如 root" autocomplete="off">
             </div>
             <div class="zhao_field">
                 <label for="zhao_pass">密码</label>
-                <input type="password" id="zhao_pass" name="password" placeholder="请输入数据库密码">
+                <input type="password" id="zhao_pass" name="password" value="123456" placeholder="请输入数据库密码">
                 <p class="zhao_hint">密码仅用于本次连接请求，不会保存。</p>
             </div>
             <button class="zhao_submit" type="submit" id="zhao_btn">测 试 连 接</button>

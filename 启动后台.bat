@@ -1,9 +1,8 @@
 @echo off
-rem 姓名：赵婉彤 学号：24001010524 时间：2026-11-09 大模型：GLM-5.3-Flash
-rem 功能：启动后端服务（端口 524）
-chcp 65001 >nul
-title 故宫文创在线商城 - 后端服务（端口524）
+rem Name: ZhaoWantong ID: 24001010524 Date: 2026-11-09 Model: GLM-5.3-Flash
+rem Start backend server (port 524)
+title GuGongTravel Backend - port 524
 cd /d %~dp0backend
-echo 正在启动后端，请稍候...
+echo Starting backend server...
 node app.js
 pause

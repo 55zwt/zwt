@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-09 | 大模型：GLM-5.3-Flash
+    功能：故宫景点图文列表页 —— 通过 fetch 请求后端 /api/zhao/spots 接口，
+          页面展示接口链接与 zhao_spots 表中的图文数据（图片为本地 AI 生成图），
+          成功与错误均输出到控制台并给予提示
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>景点图文列表 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_red: #9e2b25;
+            --zhao_gold: #d9a441;
+            --zhao_ink: #2b2320;
+            --zhao_sub: #857a70;
+            --zhao_paper: #f6f0e4;
+            --zhao_line: #e7dccb;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 88% -4%, rgba(217, 164, 65, .16) 0%, transparent 40%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page {
+            width: min(1080px, 100%);
+            margin: 0 auto;
+        }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_red);
+            border-radius: 14px;
+            background: #fffdf8;
+            box-shadow: 0 10px 26px rgba(158, 43, 37, .08);
+        }
+
+        .zhao_head h1 {
+            font-size: clamp(1.3rem, 3.4vw, 1.8rem);
+            letter-spacing: .1em;
+        }
+
+        .zhao_head p {
+            margin-top: 8px;
+            color: var(--zhao_sub);
+            font-size: .92rem;
+        }
+
+        /* 接口信息条 */
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(158, 43, 37, .45);
+            border-radius: 10px;
+            background: rgba(158, 43, 37, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label {
+            color: var(--zhao_red);
+            font-weight: bold;
+            letter-spacing: .1em;
+        }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: var(--zhao_ink);
+            color: #f0d9a8;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        /* 接口地址链接（点击可在浏览器中查看 JSON 预览） */
+        .zhao_api-box a.zhao_api-link {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: var(--zhao_ink);
+            color: #f0d9a8;
+            font-family: Consolas, monospace;
+            font-size: .85rem;
+            word-break: break-all;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zhao_api-box a.zhao_api-link:hover { background: var(--zhao_red); color: #ffffff; }
+
+        /* 接口响应预览面板 */
+        .zhao_preview {
+            margin-top: 14px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #fffdf8;
+            overflow: hidden;
+        }
+
+        .zhao_preview summary {
+            padding: 10px 16px;
+            color: var(--zhao_red);
+            font-size: .85rem;
+            letter-spacing: .08em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .zhao_preview pre {
+            margin: 0;
+            padding: 14px 16px;
+            max-height: 320px;
+            overflow: auto;
+            border-top: 1px dashed var(--zhao_line);
+            background: #fbf6ea;
+            color: #4a3a2a;
+            font-family: Consolas, monospace;
+            font-size: .78rem;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .zhao_api-box button {
+            padding: 5px 14px;
+            border: 1px solid var(--zhao_red);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--zhao_red);
+            font-size: .8rem;
+            cursor: pointer;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zhao_api-box button:hover { background: var(--zhao_red); color: #ffffff; }
+
+        /* 状态提示 */
+        .zhao_status {
+            display: none;
+            margin-top: 18px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: .9rem;
+        }
+
+        .zhao_status.zhao_loading {
+            display: block;
+            border: 1px solid var(--zhao_line);
+            background: #fffdf8;
+            color: var(--zhao_sub);
+        }
+
+        .zhao_status.zhao_err {
+            display: block;
+            border: 1px solid rgba(202, 74, 58, .5);
+            background: rgba(202, 74, 58, .1);
+            color: #b03a2c;
+        }
+
+        /* 图文列表 */
+        .zhao_spots {
+            margin-top: 22px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .zhao_card {
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #fffdf8;
+            overflow: hidden;
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .zhao_card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 32px rgba(74, 56, 34, .16);
+        }
+
+        .zhao_pic-wrap {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .zhao_pic-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s ease;
+        }
+
+        .zhao_card:hover .zhao_pic-wrap img { transform: scale(1.06); }
+
+        .zhao_tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 3px 14px;
+            border-radius: 999px;
+            background: rgba(158, 43, 37, .92);
+            color: #f6e7c8;
+            font-size: .75rem;
+            letter-spacing: .12em;
+            backdrop-filter: blur(2px);
+        }
+
+        .zhao_card-body {
+            padding: 16px 18px 18px;
+        }
+
+        .zhao_card-body h2 {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            font-size: 1.05rem;
+            letter-spacing: .08em;
+        }
+
+        .zhao_card-body h2 .zhao_area {
+            font-size: .74rem;
+            font-weight: normal;
+            color: var(--zhao_gold);
+            letter-spacing: .06em;
+        }
+
+        .zhao_card-body .zhao_desc {
+            margin-top: 8px;
+            color: var(--zhao_sub);
+            font-size: .85rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .zhao_time {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--zhao_line);
+            color: var(--zhao_sub);
+            font-size: .78rem;
+        }
+
+        .zhao_time::before {
+            content: "🕐";
+            font-size: .85rem;
+        }
+
+        .zhao_back {
+            display: inline-block;
+            margin-top: 36px;
+            padding: 8px 22px;
+            border: 1px solid var(--zhao_red);
+            border-radius: 8px;
+            color: var(--zhao_red);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zhao_back:hover { background: var(--zhao_red); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zhao_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>故宫景点图文列表</h1>
+            <p>图文数据存储于 MySQL 数据库 zhao_gugong_travel 的 zhao_spots 表（8 条记录），由后端接口实时查询返回，图片为 AI 生成本地图片。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">后端接口</span>
+                <a class="zhao_api-link" href="http://localhost:524/api/zhao/spots" target="_blank" rel="noopener">GET /api/zhao/spots</a>
+                <button type="button" class="zhao_reload">重新加载</button>
+            </div>
+
+            <details class="zhao_preview">
+                <summary>接口响应预览（JSON 原文，点击展开）</summary>
+                <pre class="zhao_json">请求中……</pre>
+            </details>
+        </header>
+
+        <div class="zhao_status zhao_loading" id="zhao_loading">数据加载中，请稍候……</div>
+        <div class="zhao_status zhao_err" id="zhao_error"></div>
+
+        <main class="zhao_spots" id="zhao_list"></main>
+
+        <a class="zhao_back" href="index.html">← 返回项目首页</a>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        var zhao_api = 'http://localhost:524/api/zhao/spots';
+
+        // 接口地址链接指向真实接口，点击可在新标签页查看 JSON 原文
+        document.querySelector('.zhao_api-link').href = zhao_api;
+
+        function zhao_loadSpots() {
+            var zhao_loading = document.getElementById('zhao_loading');
+            var zhao_error = document.getElementById('zhao_error');
+            var zhao_list = document.getElementById('zhao_list');
+
+            zhao_loading.className = 'zhao_status zhao_loading';
+            zhao_error.className = 'zhao_status';
+            zhao_list.innerHTML = '';
+
+            fetch(zhao_api)
+                .then(function (zhao_res) { return zhao_res.json(); })
+                .then(function (zhao_data) {
+                    // 服务器返回的数据输出到浏览器控制台
+                    console.log('[zhao_景点接口返回]', zhao_data);
+
+                    // 接口响应预览：把返回的 JSON 原文格式化显示在页面上
+                    document.querySelector('.zhao_json').textContent = JSON.stringify(zhao_data, null, 2);
+
+                    if (zhao_data.code !== 0) {
+                        throw new Error(zhao_data.msg);
+                    }
+
+                    zhao_loading.className = 'zhao_status';
+
+                    var zhao_arr = zhao_data.data.list;
+                    document.querySelector('.zhao_head p').textContent =
+                        '图文数据存储于 MySQL 数据库 zhao_gugong_travel 的 zhao_spots 表，后端接口实时返回 ' + zhao_data.data.total + ' 处景点。';
+
+                    for (var zhao_i = 0; zhao_i < zhao_arr.length; zhao_i++) {
+                        var zhao_s = zhao_arr[zhao_i];
+                        var zhao_card = document.createElement('article');
+                        zhao_card.className = 'zhao_card';
+                        zhao_card.innerHTML =
+                            '<div class="zhao_pic-wrap">' +
+                            '    <img src="" alt="">' +
+                            '    <span class="zhao_tag"></span>' +
+                            '</div>' +
+                            '<div class="zhao_card-body">' +
+                            '    <h2><span class="zhao_name"></span><span class="zhao_area"></span></h2>' +
+                            '    <p class="zhao_desc"></p>' +
+                            '    <div class="zhao_time"></div>' +
+                            '</div>';
+
+                        zhao_card.querySelector('img').src = zhao_s.zhao_image;
+                        zhao_card.querySelector('img').alt = zhao_s.zhao_name;
+                        zhao_card.querySelector('.zhao_tag').textContent = zhao_s.zhao_tag;
+                        zhao_card.querySelector('.zhao_name').textContent = zhao_s.zhao_name;
+                        zhao_card.querySelector('.zhao_area').textContent = zhao_s.zhao_area;
+                        zhao_card.querySelector('.zhao_desc').textContent = zhao_s.zhao_desc;
+                        zhao_card.querySelector('.zhao_time').textContent = '开放时间：' + zhao_s.zhao_open_time;
+
+                        zhao_list.appendChild(zhao_card);
+                    }
+                })
+                .catch(function (zhao_err) {
+                    // 错误信息输出到浏览器控制台
+                    console.error('[zhao_景点加载失败]', zhao_err);
+                    document.querySelector('.zhao_json').textContent = '接口请求失败：' + zhao_err.message;
+                    zhao_loading.className = 'zhao_status';
+                    zhao_error.className = 'zhao_status zhao_err';
+                    zhao_error.textContent = '✘ 景点图文加载失败：' + zhao_err.message + '（请确认后端已启动，端口 524）';
+                });
+        }
+
+        document.querySelector('.zhao_reload').addEventListener('click', zhao_loadSpots);
+        zhao_loadSpots();
+    </script>
+</body>
+</html>

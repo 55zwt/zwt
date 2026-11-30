@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-16 | 大模型：DeepSeek-V4.1-Flash
+    功能：商业评论智能分析页 —— 上传包含若干条商业评论的 Excel（可先下载模板），
+          后端调用 LLM 逐条判断好评/中评/差评（返回固定格式 JSON），
+          前端以原生 canvas 绘制饼状图展示比例，并列出精选评论与全部明细；
+          发送给 LLM 的提示词与 LLM 返回的数据在服务端控制台输出，接口返回在浏览器控制台输出
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商业评论智能分析 · 故宫文旅宣传网站 - 赵婉彤</title>
+    <style>
+        :root {
+            --zhao_ink: #1c2740;
+            --zhao_sub: #6b7a95;
+            --zhao_line: #dde5f0;
+            --zhao_blue: #2f6fed;
+            --zhao_good: #3a9d5f;
+            --zhao_mid: #e0a03c;
+            --zhao_bad: #d64545;
+            --zhao_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zhao_paper);
+            color: var(--zhao_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zhao_page { width: min(960px, 100%); margin: 0 auto; }
+
+        .zhao_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zhao_line);
+            border-left: 6px solid var(--zhao_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_head h1 { font-size: clamp(1.3rem, 3.4vw, 1.8rem); letter-spacing: .06em; }
+
+        .zhao_head p { margin-top: 8px; color: var(--zhao_sub); font-size: .92rem; }
+
+        .zhao_api-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border: 1px dashed rgba(47, 111, 237, .45);
+            border-radius: 10px;
+            background: rgba(47, 111, 237, .05);
+            font-size: .85rem;
+        }
+
+        .zhao_api-box .zhao_label { color: var(--zhao_blue); font-weight: bold; letter-spacing: .1em; }
+
+        .zhao_api-box code {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            word-break: break-all;
+        }
+
+        .zhao_api-box a.zhao_api-link {
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #1c2740;
+            color: #9fe3b4;
+            font-family: Consolas, monospace;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        .zhao_api-box a.zhao_api-link:hover { background: #2f6fed; color: #ffffff; }
+
+        /* 上传模块 */
+        .zhao_upload {
+            margin-top: 22px;
+            padding: 24px 30px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zhao_sec-title {
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+            margin-bottom: 14px;
+        }
+
+        .zhao_upload-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+        .zhao_file-name { color: var(--zhao_sub); font-size: .88rem; }
+
+        .zhao_btn {
+            padding: 9px 24px;
+            border: none;
+            border-radius: 10px;
+            background: var(--zhao_blue);
+            color: #ffffff;
+            font-size: .9rem;
+            letter-spacing: .1em;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .zhao_btn:hover { background: #1f5ad6; }
+        .zhao_btn:active { transform: scale(.97); }
+        .zhao_btn:disabled { background: #9db4dd; cursor: not-allowed; }
+
+        .zhao_btn.zhao_ghost {
+            background: #ffffff;
+            color: var(--zhao_blue);
+            border: 1px solid var(--zhao_blue);
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .zhao_btn.zhao_ghost:hover { background: rgba(47, 111, 237, .08); }
+
+        .zhao_upload-tip { margin-top: 12px; color: var(--zhao_sub); font-size: .82rem; }
+
+        .zhao_upload-status {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: .86rem;
+            display: none;
+        }
+
+        .zhao_upload-status.zhao_ok { display: block; background: #e9f7ee; border: 1px solid #b4dfc3; color: #1e7a43; }
+        .zhao_upload-status.zhao_fail { display: block; background: #fdecec; border: 1px solid #f3b6b6; color: #b03030; }
+
+        /* 统计卡 + 饼图 */
+        .zhao_dash {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            padding: 24px 30px;
+        }
+
+        .zhao_dash-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .zhao_batch-name { color: var(--zhao_sub); font-size: .85rem; }
+
+        .zhao_cards { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+
+        .zhao_card {
+            flex: 1;
+            min-width: 140px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            color: #ffffff;
+        }
+
+        .zhao_card h3 { font-size: 1.5rem; }
+        .zhao_card p { font-size: .82rem; opacity: .9; }
+        .zhao_card.zhao_c_total { background: #2f6fed; }
+        .zhao_card.zhao_c_good { background: var(--zhao_good); }
+        .zhao_card.zhao_c_mid { background: var(--zhao_mid); }
+        .zhao_card.zhao_c_bad { background: var(--zhao_bad); }
+
+        .zhao_chart-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 30px; }
+
+        #zhao_pie { width: 260px; height: 260px; }
+
+        .zhao_legend { font-size: .9rem; }
+
+        .zhao_legend li {
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .zhao_dot { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+
+        /* 精选评论 */
+        .zhao_featured {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            overflow: hidden;
+        }
+
+        .zhao_featured-title {
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--zhao_line);
+            color: var(--zhao_blue);
+            font-weight: bold;
+            letter-spacing: .12em;
+            font-size: .95rem;
+        }
+
+        .zhao_comments { padding: 18px 24px; display: flex; flex-direction: column; gap: 12px; }
+
+        .zhao_comment {
+            padding: 12px 16px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #f8fafd;
+            font-size: .9rem;
+        }
+
+        .zhao_comment .zhao_c-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .zhao_level-tag {
+            padding: 1px 12px;
+            border-radius: 999px;
+            font-size: .78rem;
+            color: #ffffff;
+        }
+
+        .zhao_level-tag.zhao_l_good { background: var(--zhao_good); }
+        .zhao_level-tag.zhao_l_mid { background: var(--zhao_mid); }
+        .zhao_level-tag.zhao_l_bad { background: var(--zhao_bad); }
+
+        .zhao_score { color: var(--zhao_sub); font-size: .8rem; }
+        .zhao_star { color: var(--zhao_blue); font-size: .78rem; font-weight: bold; }
+        .zhao_reason { color: var(--zhao_sub); font-size: .82rem; margin-top: 6px; }
+
+        /* 全部明细 */
+        .zhao_table-wrap {
+            margin-top: 22px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+            overflow-x: auto;
+        }
+
+        .zhao_table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 640px; }
+
+        .zhao_table th, .zhao_table td {
+            padding: 9px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--zhao_line);
+            word-break: break-all;
+        }
+
+        .zhao_table th { background: #f2f6fd; color: var(--zhao_sub); font-weight: normal; letter-spacing: .08em; }
+
+        /* 历史批次 */
+        .zhao_batches { margin-top: 22px; }
+
+        .zhao_batch-item {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            border: 1px solid var(--zhao_line);
+            border-radius: 10px;
+            background: #ffffff;
+            margin-bottom: 10px;
+            font-size: .88rem;
+            cursor: pointer;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .zhao_batch-item:hover { border-color: var(--zhao_blue); box-shadow: 0 6px 16px rgba(47, 111, 237, .1); }
+
+        .zhao_batch-item .zhao_b-meta { color: var(--zhao_sub); font-size: .8rem; }
+
+        footer { margin-top: 30px; color: var(--zhao_sub); font-size: 12px; text-align: center; letter-spacing: .12em; }
+    </style>
+    <script src="js/zhao_auth_guard.js"></script>
+</head>
+<body>
+    <div class="zhao_page">
+        <header class="zhao_head">
+            <h1>商业评论智能分析</h1>
+            <p>上传包含若干条商业评论的 Excel 文件（B 列为评论内容），后端调用 LLM 逐条判断好评 / 中评 / 差评（LLM 返回固定格式 JSON），并以饼状图展示比例、列出精选评论。发送给 LLM 的提示词与 LLM 返回的数据在服务端控制台输出，接口返回在浏览器控制台输出（F12 查看）。</p>
+            <div class="zhao_api-box">
+                <span class="zhao_label">上传接口</span>
+                <code>POST /api/zhao/review/upload</code>
+                <span class="zhao_label">模板下载</span>
+                <a class="zhao_api-link" href="/api/zhao/review/template" download>点击下载 Excel 模板 →</a>
+            </div>
+        </header>
+
+        <!-- 上传模块 -->
+        <section class="zhao_upload">
+            <div class="zhao_sec-title">上传商业评论 Excel</div>
+            <div class="zhao_upload-bar">
+                <button class="zhao_btn zhao_ghost" id="zhao_pick" type="button">选择 Excel 文件</button>
+                <span class="zhao_file-name" id="zhao_file_name">未选择文件（支持 .xlsx / .xls，不超过 5MB，最多分析前 100 条）</span>
+                <button class="zhao_btn" id="zhao_upload_btn" type="button" disabled>上传并智能评价</button>
+            </div>
+            <div class="zhao_upload-status" id="zhao_status"></div>
+            <p class="zhao_upload-tip">提示：项目根目录已准备 3 个模拟数据文件（商业评论模拟数据1-故宫文创旗舰店.xlsx、商业评论模拟数据2-故宫冰窖餐厅.xlsx、商业评论模拟数据3-故宫票务与导览服务.xlsx），每个 20 条评论，可直接选用上传。也可先下载模板，按格式填写后上传。</p>
+            <input type="file" id="zhao_file" accept=".xlsx,.xls" hidden>
+        </section>
+
+        <!-- 统计 + 饼图 -->
+        <section class="zhao_dash" id="zhao_dash" style="display:none;">
+            <div class="zhao_dash-head">
+                <div class="zhao_sec-title" style="margin-bottom:0;">评价比例饼状图</div>
+                <div class="zhao_batch-name" id="zhao_batch_name"></div>
+            </div>
+            <div class="zhao_cards">
+                <div class="zhao_card zhao_c_total"><h3 id="zhao_n_total">0</h3><p>评论总数</p></div>
+                <div class="zhao_card zhao_c_good"><h3 id="zhao_n_good">0</h3><p>好评</p></div>
+                <div class="zhao_card zhao_c_mid"><h3 id="zhao_n_mid">0</h3><p>中评</p></div>
+                <div class="zhao_card zhao_c_bad"><h3 id="zhao_n_bad">0</h3><p>差评</p></div>
+            </div>
+            <div class="zhao_chart-wrap">
+                <canvas id="zhao_pie" width="520" height="520"></canvas>
+                <ul class="zhao_legend" id="zhao_legend"></ul>
+            </div>
+        </section>
+
+        <!-- 精选评论 -->
+        <section class="zhao_featured" id="zhao_featured_sec" style="display:none;">
+            <div class="zhao_featured-title">有价值的精选评论（由 LLM 标记）</div>
+            <div class="zhao_comments" id="zhao_featured_list"></div>
+        </section>
+
+        <!-- 全部明细 -->
+        <section class="zhao_table-wrap" id="zhao_detail_sec" style="display:none;">
+            <table class="zhao_table">
+                <thead>
+                    <tr><th>序号</th><th>评论内容</th><th>判定</th><th>评分</th><th>理由</th><th>精选</th></tr>
+                </thead>
+                <tbody id="zhao_detail_body"></tbody>
+            </table>
+        </section>
+
+        <!-- 历史批次 -->
+        <section class="zhao_batches">
+            <div class="zhao_sec-title">历史分析批次（点击查看详情）</div>
+            <div id="zhao_batch_list"></div>
+        </section>
+
+        <footer>赵婉彤 · 24001010524 · 故宫文旅宣传网站 · 高级网页设计课程</footer>
+    </div>
+
+    <script>
+        (function () {
+            var zhao_api = '/api/zhao/review';
+            var zhao_color = { '好评': '#3a9d5f', '中评': '#e0a03c', '差评': '#d64545' };
+
+            var zhao_file_input = document.getElementById('zhao_file');
+            var zhao_file_name = document.getElementById('zhao_file_name');
+            var zhao_pick_btn = document.getElementById('zhao_pick');
+            var zhao_upload_btn = document.getElementById('zhao_upload_btn');
+            var zhao_status = document.getElementById('zhao_status');
+            var zhao_dash = document.getElementById('zhao_dash');
+            var zhao_featured_sec = document.getElementById('zhao_featured_sec');
+            var zhao_detail_sec = document.getElementById('zhao_detail_sec');
+
+            function zhao_show_status(zhao_text, zhao_ok) {
+                zhao_status.textContent = zhao_text;
+                zhao_status.className = 'zhao_upload-status ' + (zhao_ok ? 'zhao_ok' : 'zhao_fail');
+            }
+
+            // ---------- 原生 canvas 绘制饼状图 ----------
+            function zhao_draw_pie(zhao_good, zhao_mid, zhao_bad) {
+                var zhao_cv = document.getElementById('zhao_pie');
+                var zhao_ctx = zhao_cv.getContext('2d');
+                var zhao_total = zhao_good + zhao_mid + zhao_bad;
+                zhao_ctx.clearRect(0, 0, zhao_cv.width, zhao_cv.height);
+
+                if (!zhao_total) return;
+                var zhao_cx = zhao_cv.width / 2;
+                var zhao_cy = zhao_cv.height / 2;
+                var zhao_r = Math.min(zhao_cx, zhao_cy) - 30;
+                var zhao_start = -Math.PI / 2;
+                var zhao_data = [
+                    { name: '好评', n: zhao_good, color: zhao_color['好评'] },
+                    { name: '中评', n: zhao_mid, color: zhao_color['中评'] },
+                    { name: '差评', n: zhao_bad, color: zhao_color['差评'] }
+                ];
+
+                zhao_data.forEach(function (zhao_d) {
+                    if (!zhao_d.n) return;
+                    var zhao_angle = zhao_d.n / zhao_total * Math.PI * 2;
+                    var zhao_end = zhao_start + zhao_angle;
+
+                    zhao_ctx.beginPath();
+                    zhao_ctx.moveTo(zhao_cx, zhao_cy);
+                    zhao_ctx.arc(zhao_cx, zhao_cy, zhao_r, zhao_start, zhao_end);
+                    zhao_ctx.closePath();
+                    zhao_ctx.fillStyle = zhao_d.color;
+                    zhao_ctx.fill();
+                    zhao_ctx.strokeStyle = '#ffffff';
+                    zhao_ctx.lineWidth = 4;
+                    zhao_ctx.stroke();
+
+                    // 扇区内标注百分比
+                    if (zhao_angle > 0.35) {
+                        var zhao_mid_angle = zhao_start + zhao_angle / 2;
+                        var zhao_px = zhao_cx + Math.cos(zhao_mid_angle) * zhao_r * 0.62;
+                        var zhao_py = zhao_cy + Math.sin(zhao_mid_angle) * zhao_r * 0.62;
+                        zhao_ctx.fillStyle = '#ffffff';
+                        zhao_ctx.font = 'bold 30px Microsoft YaHei';
+                        zhao_ctx.textAlign = 'center';
+                        zhao_ctx.textBaseline = 'middle';
+                        zhao_ctx.fillText(Math.round(zhao_d.n / zhao_total * 100) + '%', zhao_px, zhao_py);
+                    }
+                    zhao_start = zhao_end;
+                });
+
+                // 图例
+                var zhao_legend = document.getElementById('zhao_legend');
+                zhao_legend.innerHTML = '';
+                zhao_data.forEach(function (zhao_d) {
+                    var zhao_li = document.createElement('li');
+                    var zhao_pct = zhao_total ? (zhao_d.n / zhao_total * 100).toFixed(1) : '0.0';
+                    zhao_li.innerHTML = '<span class="zhao_dot" style="background:' + zhao_d.color + '"></span>' +
+                        zhao_d.name + '：' + zhao_d.n + ' 条（' + zhao_pct + '%）';
+                    zhao_legend.appendChild(zhao_li);
+                });
+            }
+
+            // ---------- 渲染批次结果 ----------
+            function zhao_render(zhao_batch, zhao_items) {
+                document.getElementById('zhao_batch_name').textContent = '批次：' + zhao_batch.zhao_name;
+                document.getElementById('zhao_n_total').textContent = zhao_batch.zhao_total;
+                document.getElementById('zhao_n_good').textContent = zhao_batch.zhao_good;
+                document.getElementById('zhao_n_mid').textContent = zhao_batch.zhao_mid;
+                document.getElementById('zhao_n_bad').textContent = zhao_batch.zhao_bad;
+                zhao_draw_pie(zhao_batch.zhao_good, zhao_batch.zhao_mid, zhao_batch.zhao_bad);
+                zhao_dash.style.display = 'block';
+
+                // 精选评论
+                var zhao_featured_list = document.getElementById('zhao_featured_list');
+                zhao_featured_list.innerHTML = '';
+                var zhao_featured = zhao_items.filter(function (zhao_it) { return zhao_it.zhao_featured; });
+                if (!zhao_featured.length) {
+                    zhao_featured_list.innerHTML = '<div class="zhao_comment">本批次没有 LLM 标记的精选评论。</div>';
+                }
+                zhao_featured.forEach(function (zhao_it) {
+                    var zhao_div = document.createElement('div');
+                    zhao_div.className = 'zhao_comment';
+                    zhao_div.innerHTML =
+                        '<div class="zhao_c-head">' +
+                        '<span class="zhao_level-tag zhao_l_' + ({ '好评': 'good', '中评': 'mid', '差评': 'bad' }[zhao_it.zhao_level] || 'mid') + '">' + zhao_it.zhao_level + '</span>' +
+                        '<span class="zhao_score">评分 ' + zhao_it.zhao_score + '/10</span>' +
+                        '<span class="zhao_star">★ 精选</span>' +
+                        '</div>' + zhao_it.zhao_content +
+                        '<div class="zhao_reason">LLM 理由：' + (zhao_it.zhao_reason || '无') + '</div>';
+                    zhao_featured_list.appendChild(zhao_div);
+                });
+                zhao_featured_sec.style.display = 'block';
+
+                // 全部明细
+                var zhao_tbody = document.getElementById('zhao_detail_body');
+                zhao_tbody.innerHTML = '';
+                zhao_items.forEach(function (zhao_it) {
+                    var zhao_tr = document.createElement('tr');
+                    zhao_tr.innerHTML =
+                        '<td>' + zhao_it.zhao_seq + '</td>' +
+                        '<td>' + zhao_it.zhao_content + '</td>' +
+                        '<td><span class="zhao_level-tag zhao_l_' + ({ '好评': 'good', '中评': 'mid', '差评': 'bad' }[zhao_it.zhao_level] || 'mid') + '">' + zhao_it.zhao_level + '</span></td>' +
+                        '<td>' + zhao_it.zhao_score + '</td>' +
+                        '<td>' + (zhao_it.zhao_reason || '-') + '</td>' +
+                        '<td>' + (zhao_it.zhao_featured ? '★' : '-') + '</td>';
+                    zhao_tbody.appendChild(zhao_tr);
+                });
+                zhao_detail_sec.style.display = 'block';
+                zhao_dash.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            // ---------- 历史批次列表 ----------
+            function zhao_load_batches() {
+                fetch(zhao_api + '/batches')
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        console.log('【批次列表接口返回】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+                        var zhao_list_el = document.getElementById('zhao_batch_list');
+                        zhao_list_el.innerHTML = '';
+                        if (!zhao_json.data.list.length) {
+                            zhao_list_el.innerHTML = '<div class="zhao_batch-item">暂无历史批次</div>';
+                            return;
+                        }
+                        zhao_json.data.list.forEach(function (zhao_b) {
+                            var zhao_div = document.createElement('div');
+                            zhao_div.className = 'zhao_batch-item';
+                            zhao_div.innerHTML =
+                                '<div><b>' + zhao_b.zhao_name + '</b>' +
+                                '<div class="zhao_b-meta">' + new Date(zhao_b.zhao_created_at).toLocaleString('zh-CN') + '</div></div>' +
+                                '<div class="zhao_b-meta">共 ' + zhao_b.zhao_total + ' 条｜好评 ' + zhao_b.zhao_good +
+                                ' / 中评 ' + zhao_b.zhao_mid + ' / 差评 ' + zhao_b.zhao_bad + '</div>';
+                            zhao_div.addEventListener('click', function () {
+                                fetch(zhao_api + '/batches/' + zhao_b.zhao_id)
+                                    .then(function (zhao_res) { return zhao_res.json(); })
+                                    .then(function (zhao_detail) {
+                                        console.log('【批次详情接口返回】', zhao_detail);
+                                        if (zhao_detail.code !== 0) throw new Error(zhao_detail.msg);
+                                        zhao_render(zhao_detail.data.batch, zhao_detail.data.items);
+                                    })
+                                    .catch(function (zhao_err) {
+                                        console.error('【批次详情获取失败】', zhao_err);
+                                        zhao_show_status('批次详情获取失败：' + zhao_err.message, false);
+                                    });
+                            });
+                            zhao_list_el.appendChild(zhao_div);
+                        });
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【批次列表获取失败】', zhao_err);
+                    });
+            }
+
+            // ---------- 上传 Excel ----------
+            zhao_pick_btn.addEventListener('click', function () { zhao_file_input.click(); });
+            zhao_file_input.addEventListener('change', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (zhao_f) {
+                    zhao_file_name.textContent = '已选择：' + zhao_f.name + '（' + (zhao_f.size / 1024).toFixed(1) + ' KB）';
+                    zhao_upload_btn.disabled = false;
+                    zhao_status.className = 'zhao_upload-status';
+                }
+            });
+
+            zhao_upload_btn.addEventListener('click', function () {
+                var zhao_f = zhao_file_input.files[0];
+                if (!zhao_f) return;
+                var zhao_fd = new FormData();
+                zhao_fd.append('zhao_file', zhao_f);
+                zhao_upload_btn.disabled = true;
+                zhao_upload_btn.textContent = 'LLM 评价中，请稍候…';
+                console.log('【上传的商业评论文件】', zhao_f.name, zhao_f.size, '字节');
+
+                fetch(zhao_api + '/upload', { method: 'POST', body: zhao_fd })
+                    .then(function (zhao_res) { return zhao_res.json(); })
+                    .then(function (zhao_json) {
+                        // 接口返回的数据输出到控制台
+                        console.log('【评论评价接口返回的数据】', zhao_json);
+                        if (zhao_json.code !== 0) throw new Error(zhao_json.msg);
+
+                        // 发送给大模型与从大模型获得的数据输出到浏览器控制台（每批一条）
+                        (zhao_json.data.zhao_llm_prompts || []).forEach(function (zhao_p, zhao_i) {
+                            console.log('【第' + (zhao_i + 1) + '批-发送给大模型的数据（JSON）】', zhao_p);
+                        });
+                        (zhao_json.data.zhao_llm_raws || []).forEach(function (zhao_r, zhao_i) {
+                            console.log('【第' + (zhao_i + 1) + '批-大模型获得的数据（JSON）】', zhao_r);
+                        });
+
+                        zhao_show_status(zhao_json.msg, true);
+                        zhao_render(zhao_json.data.batch, zhao_json.data.items);
+                        zhao_load_batches();
+                        zhao_file_input.value = '';
+                        zhao_file_name.textContent = '未选择文件（支持 .xlsx / .xls，不超过 5MB，最多分析前 100 条）';
+                    })
+                    .catch(function (zhao_err) {
+                        console.error('【评论评价失败】', zhao_err);
+                        zhao_show_status('上传评价失败：' + zhao_err.message, false);
+                    })
+                    .finally(function () {
+                        zhao_upload_btn.disabled = false;
+                        zhao_upload_btn.textContent = '上传并智能评价';
+                    });
+            });
+
+            zhao_load_batches();
+        })();
+    </script>
+</body>
+</html>

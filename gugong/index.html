@@ -478,9 +478,47 @@
 
             .zwt_stat { justify-content: flex-start; }
         }
+
+        /* ---------- 更多功能下拉（两列网格） ---------- */
+        .zwt_drop.zwt_drop_grid {
+            width: 440px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .zwt_drop.zwt_drop_grid a {
+            padding: 8px 10px;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+        }
+        .zwt_drop.zwt_drop_grid .zwt_drop-txt strong { font-size: 13px; }
+        .zwt_drop.zwt_drop_grid .zwt_drop-txt span { font-size: 11px; }
+
+        /* 窄屏下功能下拉改单列 */
+        @media (max-width: 560px) {
+            .zwt_drop.zwt_drop_grid { width: 240px; grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
+    <!-- 登录态守卫：未登录或 token 失效则返回入口登录页（放在最前，避免内容闪烁） -->
+    <script>
+        (function () {
+            var zhao_token = localStorage.getItem('zhao_token');
+            if (!zhao_token) { window.location.replace('/auth.html'); return; }
+            document.documentElement.style.visibility = 'hidden';
+            fetch('/api/zhao/auth/me', { headers: { 'Authorization': 'Bearer ' + zhao_token } })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_d) {
+                    console.log('[zhao_故宫站] 登录态校验：', zhao_d);
+                    if (zhao_d.code === 0) { document.documentElement.style.visibility = ''; }
+                    else { localStorage.removeItem('zhao_token'); localStorage.removeItem('zhao_user'); window.location.replace('/auth.html'); }
+                })
+                .catch(function () { window.location.replace('/auth.html'); });
+        })();
+    </script>
+
     <!-- ===== SVG 图标雪碧图（iconfont 线性风格 · 20 枚）=====
          说明：symbol 的 id 仅用于 <use> 引用；
               页面所有样式一律使用类选择器（zwt_ 前缀），未使用 id 选择器 -->
@@ -543,6 +581,33 @@
                 <a href="#zwt_serve-sec"><svg class="zwt_ic"><use href="#zwt-i-plane"/></svg>游览服务</a>
                 <a href="#zwt_ticket-sec"><svg class="zwt_ic"><use href="#zwt-i-ticket"/></svg>购票预约</a>
                 <a href="#zwt_goods-sec"><svg class="zwt_ic"><use href="#zwt-i-bag"/></svg>文创商店</a>
+                <div class="zwt_has-drop">
+                    <a href="javascript:;"><svg class="zwt_ic"><use href="#zwt-i-grid"/></svg>更多功能<span class="zwt_caret"></span></a>
+                    <div class="zwt_drop zwt_drop_grid">
+                        <a href="/db.html"><span class="zwt_drop-txt"><strong>数据库看板</strong><span>浏览数据库表与数据</span></span></a>
+                        <a href="/profile.html"><span class="zwt_drop-txt"><strong>个人中心</strong><span>账户信息与安全</span></span></a>
+                        <a href="/chat.html"><span class="zwt_drop-txt"><strong>AI 智能聊天</strong><span>与大模型对话</span></span></a>
+                        <a href="/kb.html"><span class="zwt_drop-txt"><strong>知识库管理</strong><span>上传文档构建知识库</span></span></a>
+                        <a href="/service.html"><span class="zwt_drop-txt"><strong>AI 智能客服</strong><span>知识库问答客服</span></span></a>
+                        <a href="/review.html"><span class="zwt_drop-txt"><strong>商业评论分析</strong><span>LLM 判定评论情感</span></span></a>
+                        <a href="/vision.html"><span class="zwt_drop-txt"><strong>LLM 智能识图</strong><span>图片内容识别</span></span></a>
+                        <a href="/voice.html"><span class="zwt_drop-txt"><strong>LLM 语音识别</strong><span>音频转文字</span></span></a>
+                        <a href="/news.html"><span class="zwt_drop-txt"><strong>科技新闻</strong><span>新闻数据列表</span></span></a>
+                        <a href="/gallery.html"><span class="zwt_drop-txt"><strong>景点图文</strong><span>景点图文列表</span></span></a>
+                        <a href="/database.html"><span class="zwt_drop-txt"><strong>数据库连接测试</strong><span>MySQL 连接测试</span></span></a>
+                        <a href="/works/index.html"><span class="zwt_drop-txt"><strong>往期课程作品</strong><span>42 个课堂练习</span></span></a>
+                    </div>
+                </div>
+                <div class="zwt_has-drop" id="zwt_userMenu" style="display:none">
+                    <a href="javascript:;"><svg class="zwt_ic"><use href="#zwt-i-user"/></svg><span id="zwt_userName">我的</span><span class="zwt_caret"></span></a>
+                    <div class="zwt_drop" style="width:180px">
+                        <a href="/profile.html"><span class="zwt_drop-txt"><strong>个人中心</strong></span></a>
+                        <a href="/db.html"><span class="zwt_drop-txt"><strong>数据库看板</strong></span></a>
+                        <a href="/admin.html"><span class="zwt_drop-txt"><strong>后台管理</strong></span></a>
+                        <a href="javascript:;" id="zwt_logoutBtn"><span class="zwt_drop-txt"><strong>退出登录</strong></span></a>
+                    </div>
+                </div>
+                <a href="/auth.html" id="zwt_loginEntry"><svg class="zwt_ic"><use href="#zwt-i-user"/></svg>登录</a>
             </div>
         </div>
     </nav>
@@ -804,6 +869,37 @@
         zwt_navLinks.addEventListener('click', function (zwt_e) {
             if (zwt_e.target.tagName === 'A') zwt_navLinks.classList.remove('zwt_open');
         });
+
+        // 登录态联动：已登录显示用户菜单（用户名 + 个人中心/数据库看板/退出），未登录显示登录入口
+        (function () {
+            var zwt_token = localStorage.getItem('zhao_token');
+            var zwt_userMenu = document.getElementById('zwt_userMenu');
+            var zwt_loginEntry = document.getElementById('zwt_loginEntry');
+            if (zwt_token) {
+                try {
+                    var zwt_u = JSON.parse(localStorage.getItem('zhao_user') || '{}');
+                    var zwt_name = zwt_u.zhao_nickname || zwt_u.zhao_username || '我的';
+                    var zwt_nameEl = document.getElementById('zwt_userName');
+                    if (zwt_nameEl) zwt_nameEl.textContent = zwt_name;
+                } catch (zwt_e) { /* 解析失败忽略 */ }
+                if (zwt_userMenu) zwt_userMenu.style.display = '';
+                if (zwt_loginEntry) zwt_loginEntry.style.display = 'none';
+            }
+            var zwt_logoutBtn = document.getElementById('zwt_logoutBtn');
+            if (zwt_logoutBtn) {
+                zwt_logoutBtn.addEventListener('click', function () {
+                    fetch('/api/zhao/auth/logout', { method: 'POST' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (zhao_d) { console.log('[zhao_故宫站] 退出登录：', zhao_d); })
+                        .catch(function () {})
+                        .finally(function () {
+                            localStorage.removeItem('zhao_token');
+                            localStorage.removeItem('zhao_user');
+                            window.location.href = '/auth.html';
+                        });
+                });
+            }
+        })();
     </script>
 </body>
 </html>

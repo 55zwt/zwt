@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<!--
+    姓名：赵婉彤 | 学号：24001010524 | 时间：2026-11-19 | 大模型：Kimi-K3.1-Pro
+    功能：数据库看板（受保护页面）—— 加载时携带 localStorage 中的 JWT 校验登录态，
+          未登录跳转 login.html；登录后左侧展示当前库全部数据表（含行数），
+          点击某表右侧分页展示其真实数据（列名/类型 + 行内容），服务器数据与错误均输出控制台。
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据库看板 · 故宫文旅宣传网站 - 赵婉彤 24001010524</title>
+    <style>
+        :root {
+            --zhao_red: #9e2b25;
+            --zhao_red-dark: #6f1d19;
+            --zhao_gold: #d9a441;
+            --zhao_gold-soft: #e8c37a;
+            --zhao_ink: #2b2320;
+            --zhao_paper: #f6f0e4;
+            --zhao_line: #e7dccb;
+            --zhao_sub: #857a70;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            color: var(--zhao_ink);
+            background:
+                radial-gradient(circle at 90% -5%, rgba(217,164,65,.16) 0%, transparent 45%),
+                var(--zhao_paper);
+        }
+        /* ---------- 顶栏 ---------- */
+        .zhao_topbar {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 28px;
+            background: linear-gradient(90deg, var(--zhao_red), var(--zhao_red-dark));
+            color: var(--zhao_paper);
+            box-shadow: 0 4px 16px rgba(158,43,37,.25);
+        }
+        .zhao_topbar h1 { font-size: 1.15rem; letter-spacing: .2em; }
+        .zhao_topbar h1 span { color: var(--zhao_gold-soft); }
+        .zhao_topbar .zhao_right { display: flex; align-items: center; gap: 14px; font-size: .85rem; }
+        .zhao_topbar .zhao_user { color: rgba(246,240,228,.85); }
+        .zhao_topbar .zhao_user b { color: var(--zhao_gold-soft); font-weight: normal; }
+        .zhao_topbar a {
+            color: rgba(246,240,228,.85); text-decoration: none;
+            padding: 5px 12px; border: 1px solid rgba(246,240,228,.4); border-radius: 6px;
+            transition: all .2s;
+        }
+        .zhao_topbar a:hover { color: var(--zhao_gold-soft); border-color: var(--zhao_gold-soft); }
+        .zhao_topbar button {
+            padding: 5px 14px; border: 1px solid var(--zhao_gold); border-radius: 6px;
+            background: transparent; color: var(--zhao_gold-soft); font-family: inherit;
+            font-size: .82rem; cursor: pointer; letter-spacing: .1em; transition: all .2s;
+        }
+        .zhao_topbar button:hover { background: var(--zhao_gold); color: var(--zhao_red-dark); }
+
+        /* ---------- 主体布局 ---------- */
+        .zhao_layout {
+            display: grid; grid-template-columns: 280px 1fr; gap: 18px;
+            width: min(1280px, 96%); margin: 20px auto 60px;
+        }
+        .zhao_panel {
+            border: 1px solid var(--zhao_line); border-radius: 14px;
+            background: #fffdf8; box-shadow: 0 8px 24px rgba(158,43,37,.06);
+            overflow: hidden;
+        }
+        .zhao_panel-head {
+            padding: 14px 18px; border-bottom: 1px solid var(--zhao_line);
+            background: rgba(217,164,65,.08);
+            color: var(--zhao_red); font-size: .92rem; letter-spacing: .12em; font-weight: bold;
+        }
+        .zhao_panel-head .zhao_db-name { color: var(--zhao_sub); font-size: .78rem; font-weight: normal; margin-left: 8px; }
+
+        /* 左侧表列表 */
+        .zhao_table-list { padding: 8px; max-height: 70vh; overflow-y: auto; }
+        .zhao_table-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 14px; margin: 4px 0; border-radius: 9px; cursor: pointer;
+            border: 1px solid transparent; transition: all .2s;
+        }
+        .zhao_table-item:hover { background: rgba(217,164,65,.1); }
+        .zhao_table-item.zhao_active {
+            background: linear-gradient(90deg, rgba(158,43,37,.1), rgba(158,43,37,.02));
+            border-color: var(--zhao_red);
+        }
+        .zhao_table-item .zhao_tname { font-size: .9rem; font-weight: bold; color: var(--zhao_ink); }
+        .zhao_table-item .zhao_tcomment { font-size: .72rem; color: var(--zhao_sub); margin-top: 2px; }
+        .zhao_table-item .zhao_tcount {
+            font-size: .75rem; padding: 2px 9px; border-radius: 999px;
+            background: var(--zhao_red); color: #fff4df; min-width: 32px; text-align: center;
+        }
+
+        /* 右侧数据区 */
+        .zhao_data-toolbar {
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px;
+            padding: 12px 18px; border-bottom: 1px solid var(--zhao_line);
+            font-size: .82rem; color: var(--zhao_sub);
+        }
+        .zhao_data-toolbar .zhao_meta b { color: var(--zhao_red); font-weight: normal; }
+        .zhao_pager { display: flex; align-items: center; gap: 8px; }
+        .zhao_pager button {
+            padding: 5px 12px; border: 1px solid var(--zhao_line); border-radius: 6px;
+            background: #fff; color: var(--zhao_ink); font-family: inherit; font-size: .8rem;
+            cursor: pointer; transition: all .2s;
+        }
+        .zhao_pager button:hover:not(:disabled) { border-color: var(--zhao_red); color: var(--zhao_red); }
+        .zhao_pager button:disabled { opacity: .4; cursor: not-allowed; }
+        .zhao_pager select {
+            padding: 5px 8px; border: 1px solid var(--zhao_line); border-radius: 6px;
+            background: #fff; font-family: inherit; font-size: .8rem; color: var(--zhao_ink);
+        }
+
+        .zhao_table-wrap { overflow-x: auto; max-height: 62vh; }
+        table.zhao_data { width: 100%; border-collapse: collapse; font-size: .8rem; }
+        table.zhao_data thead th {
+            position: sticky; top: 0; z-index: 1;
+            background: var(--zhao_red); color: #fff4df;
+            padding: 10px 12px; text-align: left; white-space: nowrap;
+            font-weight: normal; letter-spacing: .04em;
+            border-right: 1px solid rgba(255,255,255,.15);
+        }
+        table.zhao_data thead th .zhao_col-type {
+            display: block; font-size: .68rem; color: rgba(255,244,223,.6); margin-top: 2px;
+        }
+        table.zhao_data tbody td {
+            padding: 9px 12px; border-bottom: 1px solid var(--zhao_line);
+            color: #3a2e24; white-space: pre-wrap; word-break: break-word;
+            vertical-align: top; max-width: 360px;
+        }
+        table.zhao_data tbody tr:nth-child(even) { background: rgba(217,164,65,.05); }
+        table.zhao_data tbody tr:hover { background: rgba(158,43,37,.07); }
+        .zhao_cell-long { color: var(--zhao_sub); }
+
+        .zhao_empty { padding: 50px; text-align: center; color: var(--zhao_sub); font-size: .9rem; }
+        .zhao_loading { padding: 40px; text-align: center; color: var(--zhao_red); letter-spacing: .1em; }
+
+        footer { margin: 30px 0; text-align: center; color: var(--zhao_sub); font-size: .75rem; letter-spacing: .1em; }
+    </style>
+</head>
+<body>
+    <header class="zhao_topbar">
+        <h1>数据库看板 <span>· 故宫文旅</span></h1>
+        <div class="zhao_right">
+            <span class="zhao_user">当前用户：<b id="zhao_who">—</b></span>
+            <a href="profile.html">个人中心</a>
+            <a href="index.html">首页</a>
+            <button id="zhao_logout">退出登录</button>
+        </div>
+    </header>
+
+    <div class="zhao_layout">
+        <!-- 左侧：数据表列表 -->
+        <aside class="zhao_panel">
+            <div class="zhao_panel-head">数据表清单<span class="zhao_db-name" id="zhao_dbname"></span></div>
+            <div class="zhao_table-list" id="zhao_tableList"><div class="zhao_loading">加载中……</div></div>
+        </aside>
+
+        <!-- 右侧：表数据 -->
+        <section class="zhao_panel">
+            <div class="zhao_panel-head" id="zhao_dataTitle">表数据</div>
+            <div class="zhao_data-toolbar">
+                <div class="zhao_meta" id="zhao_dataMeta">请选择左侧数据表</div>
+                <div class="zhao_pager" id="zhao_pager" style="display:none">
+                    <button id="zhao_prev">上一页</button>
+                    <span id="zhao_pageInfo"></span>
+                    <button id="zhao_next">下一页</button>
+                    <select id="zhao_size">
+                        <option value="10">10 条/页</option>
+                        <option value="20">20 条/页</option>
+                        <option value="50">50 条/页</option>
+                    </select>
+                </div>
+            </div>
+            <div class="zhao_table-wrap" id="zhao_tableWrap">
+                <div class="zhao_empty">从左侧选择一张数据表，即可查看其中存储的真实数据。</div>
+            </div>
+        </section>
+    </div>
+
+    <footer>赵婉彤 · 24001010524 · 数据库看板 · 仅登录用户可访问</footer>
+
+    <script>
+        var zhao_token = localStorage.getItem('zhao_token');
+        var zhao_state = { tables: [], current: null, page: 1, size: 10 };
+
+        function zhao_authHeaders() {
+            return { 'Authorization': 'Bearer ' + zhao_token };
+        }
+
+        // 1) 校验登录态
+        fetch('/api/zhao/auth/me', { headers: zhao_authHeaders() })
+            .then(function (r) { return r.json(); })
+            .then(function (zhao_data) {
+                console.log('[zhao_数据库看板] 当前用户接口返回：', zhao_data);
+                if (zhao_data.code !== 0) {
+                    localStorage.removeItem('zhao_token');
+                    localStorage.removeItem('zhao_user');
+                    alert('登录已过期，请重新登录');
+                    window.location.href = '/auth.html';
+                    return;
+                }
+                document.getElementById('zhao_who').textContent = zhao_data.data.zhao_nickname + '（' + zhao_data.data.zhao_username + '）';
+                zhao_loadTables();
+            })
+            .catch(function (zhao_err) {
+                console.error('[zhao_数据库看板] 登录态校验失败：', zhao_err);
+                window.location.href = '/auth.html';
+            });
+
+        // 2) 加载表清单
+        function zhao_loadTables() {
+            fetch('/api/zhao/db/tables', { headers: zhao_authHeaders() })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    console.log('[zhao_数据库看板] 表清单返回：', zhao_data);
+                    if (zhao_data.code !== 0) {
+                        document.getElementById('zhao_tableList').innerHTML = '<div class="zhao_empty">' + zhao_data.msg + '</div>';
+                        return;
+                    }
+                    zhao_state.tables = zhao_data.data.tables;
+                    document.getElementById('zhao_dbname').textContent = '（' + zhao_data.data.database + ' · 共 ' + zhao_data.data.total + ' 张）';
+                    zhao_renderTableList();
+                    if (zhao_state.tables.length > 0) {
+                        zhao_selectTable(zhao_state.tables[0].name);
+                    }
+                })
+                .catch(function (zhao_err) {
+                    console.error('[zhao_数据库看板] 表清单请求失败：', zhao_err);
+                    document.getElementById('zhao_tableList').innerHTML = '<div class="zhao_empty">请求失败：' + zhao_err + '</div>';
+                });
+        }
+
+        function zhao_renderTableList() {
+            var zhao_wrap = document.getElementById('zhao_tableList');
+            if (zhao_state.tables.length === 0) {
+                zhao_wrap.innerHTML = '<div class="zhao_empty">当前库没有数据表</div>';
+                return;
+            }
+            var zhao_html = '';
+            for (var zhao_i = 0; zhao_i < zhao_state.tables.length; zhao_i++) {
+                var zhao_t = zhao_state.tables[zhao_i];
+                zhao_html += '<div class="zhao_table-item" data-table="' + zhao_t.name + '">'
+                    + '<div><div class="zhao_tname">' + zhao_t.name + '</div>'
+                    + (zhao_t.comment ? '<div class="zhao_tcomment">' + zhao_t.comment + '</div>' : '')
+                    + '</div><div class="zhao_tcount">' + zhao_t.rows + '</div></div>';
+            }
+            zhao_wrap.innerHTML = zhao_html;
+            var zhao_items = zhao_wrap.querySelectorAll('.zhao_table-item');
+            for (var zhao_j = 0; zhao_j < zhao_items.length; zhao_j++) {
+                zhao_items[zhao_j].addEventListener('click', function () {
+                    zhao_selectTable(this.getAttribute('data-table'));
+                });
+            }
+        }
+
+        function zhao_selectTable(zhao_name) {
+            zhao_state.current = zhao_name;
+            zhao_state.page = 1;
+            var zhao_items = document.querySelectorAll('.zhao_table-item');
+            for (var zhao_i = 0; zhao_i < zhao_items.length; zhao_i++) {
+                zhao_items[zhao_i].classList.toggle('zhao_active', zhao_items[zhao_i].getAttribute('data-table') === zhao_name);
+            }
+            zhao_loadData();
+        }
+
+        // 3) 加载某表分页数据
+        function zhao_loadData() {
+            if (!zhao_state.current) return;
+            document.getElementById('zhao_tableWrap').innerHTML = '<div class="zhao_loading">加载数据中……</div>';
+            var zhao_url = '/api/zhao/db/data?table=' + encodeURIComponent(zhao_state.current)
+                + '&page=' + zhao_state.page + '&size=' + zhao_state.size;
+            fetch(zhao_url, { headers: zhao_authHeaders() })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_data) {
+                    console.log('[zhao_数据库看板] 表数据返回（' + zhao_state.current + '）：', zhao_data);
+                    if (zhao_data.code !== 0) {
+                        document.getElementById('zhao_tableWrap').innerHTML = '<div class="zhao_empty">' + zhao_data.msg + '</div>';
+                        return;
+                    }
+                    zhao_renderData(zhao_data.data);
+                })
+                .catch(function (zhao_err) {
+                    console.error('[zhao_数据库看板] 表数据请求失败：', zhao_err);
+                    document.getElementById('zhao_tableWrap').innerHTML = '<div class="zhao_empty">请求失败：' + zhao_err + '</div>';
+                });
+        }
+
+        function zhao_renderData(zhao_d) {
+            document.getElementById('zhao_dataTitle').textContent = zhao_d.table + ' · 表数据';
+            document.getElementById('zhao_dataMeta').innerHTML =
+                '共 <b>' + zhao_d.total + '</b> 条记录 · ' + zhao_d.columns.length + ' 个字段';
+            document.getElementById('zhao_pager').style.display = 'flex';
+            document.getElementById('zhao_pageInfo').textContent = '第 ' + zhao_d.page + ' / ' + zhao_d.totalPages + ' 页';
+            document.getElementById('zhao_prev').disabled = zhao_d.page <= 1;
+            document.getElementById('zhao_next').disabled = zhao_d.page >= zhao_d.totalPages;
+
+            if (zhao_d.rows.length === 0) {
+                document.getElementById('zhao_tableWrap').innerHTML = '<div class="zhao_empty">该表暂无数据</div>';
+                return;
+            }
+            // 表头
+            var zhao_html = '<table class="zhao_data"><thead><tr>';
+            for (var zhao_c = 0; zhao_c < zhao_d.columns.length; zhao_c++) {
+                var zhao_col = zhao_d.columns[zhao_c];
+                zhao_html += '<th>' + zhao_col.name
+                    + '<span class="zhao_col_type">' + zhao_col.type + (zhao_col.nullable === 'NO' ? ' · NOT NULL' : '') + '</span></th>';
+            }
+            zhao_html += '</tr></thead><tbody>';
+            // 行
+            for (var zhao_r = 0; zhao_r < zhao_d.rows.length; zhao_r++) {
+                zhao_html += '<tr>';
+                for (var zhao_k = 0; zhao_k < zhao_d.columns.length; zhao_k++) {
+                    var zhao_val = zhao_d.rows[zhao_r][zhao_d.columns[zhao_k].name];
+                    var zhao_text = zhao_formatCell(zhao_val);
+                    zhao_html += '<td title="' + zhao_escapeAttr(zhao_text) + '">' + zhao_escapeHtml(zhao_text) + '</td>';
+                }
+                zhao_html += '</tr>';
+            }
+            zhao_html += '</tbody></table>';
+            document.getElementById('zhao_tableWrap').innerHTML = zhao_html;
+        }
+
+        // 单元格值格式化：对象/日期转字符串，长文本截断展示（完整内容在 title 中）
+        function zhao_formatCell(zhao_val) {
+            if (zhao_val === null || zhao_val === undefined) return 'NULL';
+            if (typeof zhao_val === 'object') {
+                try { return JSON.stringify(zhao_val); } catch (e) { return String(zhao_val); }
+            }
+            var zhao_s = String(zhao_val);
+            return zhao_s;
+        }
+        function zhao_escapeHtml(zhao_s) {
+            return String(zhao_s).replace(/[&<>"']/g, function (zhao_c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[zhao_c];
+            });
+        }
+        function zhao_escapeAttr(zhao_s) {
+            return String(zhao_s).replace(/"/g, '&quot;');
+        }
+
+        // 分页与每页条数
+        document.getElementById('zhao_prev').addEventListener('click', function () {
+            if (zhao_state.page > 1) { zhao_state.page--; zhao_loadData(); }
+        });
+        document.getElementById('zhao_next').addEventListener('click', function () {
+            zhao_state.page++; zhao_loadData();
+        });
+        document.getElementById('zhao_size').addEventListener('change', function () {
+            zhao_state.size = parseInt(this.value, 10);
+            zhao_state.page = 1;
+            zhao_loadData();
+        });
+
+        // 退出登录
+        document.getElementById('zhao_logout').addEventListener('click', function () {
+            fetch('/api/zhao/auth/logout', { method: 'POST' })
+                .then(function (r) { return r.json(); })
+                .then(function (zhao_d) { console.log('[zhao_数据库看板] 退出返回：', zhao_d); })
+                .catch(function () {})
+                .finally(function () {
+                    localStorage.removeItem('zhao_token');
+                    localStorage.removeItem('zhao_user');
+                    window.location.href = '/auth.html';
+                });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<!--
+    功能名称：Canvas 电商系统架构图
+    作者：赵婉彤
+    建立时间：2026-11-05
+    使用大模型：Copilot SDK
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-2 · Canvas 电商系统架构图</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            padding: 34px 20px 48px;
+            background: #0c1119;
+            color: #e9eef5;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+        .page { width: min(1240px, 100%); margin: 0 auto; }
+        .topline {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 28px;
+            color: #7d8ca0;
+            font: 700 12px/1.5 Consolas, monospace;
+            letter-spacing: .13em;
+        }
+        .student { color: #d7e5f5; letter-spacing: .04em; }
+        h1 { margin: 0 0 10px; font-size: clamp(27px, 4vw, 40px); letter-spacing: -.03em; }
+        .intro { max-width: 780px; margin: 0 0 22px; color: #94a1b1; font-size: 14px; line-height: 1.8; }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 22px;
+            margin-bottom: 14px;
+            color: #a4b0bf;
+            font-size: 12px;
+        }
+        .legend span { display: inline-flex; align-items: center; gap: 8px; }
+        .swatch { width: 9px; height: 9px; border-radius: 3px; }
+        .diagram-shell {
+            overflow-x: auto;
+            border: 1px solid #273447;
+            border-radius: 14px;
+            background: #101722;
+            box-shadow: 0 22px 72px rgba(0, 0, 0, .3);
+        }
+        canvas { display: block; width: 100%; min-width: 980px; height: auto; aspect-ratio: 1200 / 780; }
+        .caption { margin: 12px 2px 0; color: #718197; font-size: 12px; line-height: 1.8; }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        @media (max-width: 560px) {
+            body { padding: 24px 14px 34px; }
+            .topline { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <div class="topline">
+            <span>LESSON 18 / SYSTEM ARCHITECTURE</span>
+            <span class="student">524zwt · 赵婉彤</span>
+        </div>
+        <h1>电商系统 · 全站技术架构</h1>
+        <p class="intro">以用户访问为起点，展示电商网站从流量接入、业务应用、领域服务到数据存储与运维监控的完整链路。图中各层由 Canvas 绘制，窄屏可左右滑动查看。</p>
+        <div class="legend" aria-hidden="true">
+            <span><i class="swatch" style="background:#55d5c0"></i>访问入口</span>
+            <span><i class="swatch" style="background:#64b5f6"></i>业务应用</span>
+            <span><i class="swatch" style="background:#a995ff"></i>核心服务</span>
+            <span><i class="swatch" style="background:#ffbd69"></i>数据与基础设施</span>
+        </div>
+        <section class="diagram-shell" aria-label="电商系统架构图">
+            <canvas id="architectureCanvas" aria-label="电商全站系统架构图：用户入口、接入层、应用层、服务层、中间件、数据层和运维监控"></canvas>
+        </section>
+        <p class="caption">设计说明：浏览器与移动端经由 CDN、WAF 和 API 网关进入业务应用；应用调用用户、商品、订单、支付、库存等服务，再由缓存、消息队列、数据库及对象存储支撑，监控告警覆盖全站。</p>
+        <div class="sr-only">
+            架构层级：访问端包括顾客浏览器、移动端和运营后台；接入层包括 CDN、WAF 防火墙、API 网关与负载均衡；
+            应用层包括商城首页、商品搜索、购物车结算、订单中心与管理后台；服务层包括用户认证、商品目录、订单服务、支付服务与库存服务；
+            中间件包括 Redis 缓存、消息队列、搜索引擎与对象存储；数据层包括用户商品库、订单数据库与库存数据库；
+            运维监控包括日志、指标、链路追踪和告警。外部服务包括支付平台、短信邮件和物流平台。
+        </div>
+    </main>
+    <script>
+        (function () {
+            var canvas = document.getElementById('architectureCanvas');
+            var ctx = canvas.getContext('2d');
+            var width = 1200;
+            var height = 780;
+            var palette = {
+                access: { fill: '#132d32', stroke: '#55d5c0', text: '#c4f4eb' },
+                app: { fill: '#14283a', stroke: '#64b5f6', text: '#d5eaff' },
+                service: { fill: '#211d39', stroke: '#a995ff', text: '#e5ddff' },
+                data: { fill: '#30271c', stroke: '#ffbd69', text: '#ffebc9' }
+            };
+
+            function roundRect(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, r);
+            }
+
+            function node(x, y, w, h, title, detail, theme) {
+                roundRect(x, y, w, h, 9);
+                ctx.fillStyle = theme.fill;
+                ctx.fill();
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = theme.stroke;
+                ctx.stroke();
+                ctx.fillStyle = theme.text;
+                ctx.font = '600 14px "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, x + w / 2, y + 24);
+                ctx.fillStyle = '#93a3b5';
+                ctx.font = '10px "Microsoft YaHei", sans-serif';
+                ctx.fillText(detail, x + w / 2, y + 42);
+                ctx.textAlign = 'left';
+            }
+
+            function arrow(x1, y1, x2, y2, color, dashed) {
+                var angle = Math.atan2(y2 - y1, x2 - x1);
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.lineWidth = 1.4;
+                ctx.setLineDash(dashed ? [4, 4] : []);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - 7 * Math.cos(angle - Math.PI / 6), y2 - 7 * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(x2 - 7 * Math.cos(angle + Math.PI / 6), y2 - 7 * Math.sin(angle + Math.PI / 6));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function band(y, h, title, tag, color) {
+                roundRect(18, y, 1164, h, 12);
+                ctx.fillStyle = 'rgba(255,255,255,.018)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(151,173,196,.11)';
+                ctx.stroke();
+                ctx.fillStyle = color;
+                ctx.font = '700 11px Consolas, "Microsoft YaHei", sans-serif';
+                ctx.fillText(title, 34, y + 18);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#65758a';
+                ctx.fillText(tag, 1166, y + 18);
+                ctx.textAlign = 'left';
+            }
+
+            function draw() {
+                var ratio = window.devicePixelRatio || 1;
+                var rect = canvas.getBoundingClientRect();
+                canvas.width = Math.round(rect.width * ratio);
+                canvas.height = Math.round(rect.width * (height / width) * ratio);
+                ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+                ctx.fillStyle = '#101722';
+                ctx.fillRect(0, 0, width, height);
+
+                for (var gx = 20; gx < width; gx += 40) {
+                    ctx.strokeStyle = 'rgba(120,146,173,.045)';
+                    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke();
+                }
+
+                ctx.fillStyle = '#e7eef7';
+                ctx.font = '700 20px "Microsoft YaHei", sans-serif';
+                ctx.fillText('电商全站系统架构', 34, 39);
+                ctx.fillStyle = '#8292a6';
+                ctx.font = '11px Consolas, "Microsoft YaHei", sans-serif';
+                ctx.fillText('E-COMMERCE / CLOUD NATIVE / 524ZWT', 34, 59);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#55d5c0';
+                ctx.font = '700 11px Consolas, monospace';
+                ctx.fillText('SYSTEM MAP  ·  V1.0', 1165, 39);
+                ctx.fillStyle = '#8292a6';
+                ctx.font = '10px Consolas, "Microsoft YaHei", sans-serif';
+                ctx.fillText('PAYMENT · SMS · LOGISTICS INTEGRATION', 1165, 59);
+                ctx.textAlign = 'left';
+
+                band(77, 68, '01 访问端', 'USER EXPERIENCE', '#55d5c0');
+                band(158, 79, '02 接入层', 'EDGE & GATEWAY', '#55d5c0');
+                band(252, 91, '03 应用层', 'WEB APPLICATIONS', '#64b5f6');
+                band(356, 91, '04 核心服务层', 'BUSINESS SERVICES', '#a995ff');
+                band(460, 91, '05 中间件层', 'MIDDLEWARE', '#ffbd69');
+                band(564, 91, '06 数据层', 'PERSISTENCE', '#ffbd69');
+                band(668, 76, '07 运维与安全', 'OBSERVABILITY & SECURITY', '#8fa3b8');
+
+                var accessX = [58, 344, 630, 916];
+                var accessTitles = [
+                    ['CDN 加速', '静态资源 / 边缘缓存'],
+                    ['WAF 防火墙', '恶意流量 / Bot 防护'],
+                    ['API 网关', '鉴权 / 限流 / 路由'],
+                    ['负载均衡', '健康检查 / 流量分发']
+                ];
+                var appX = [38, 270, 502, 734, 966];
+                var appTitles = [
+                    ['商城首页', '活动与推荐'],
+                    ['商品搜索', '分类 / 筛选 / 详情'],
+                    ['购物车结算', '价格 / 优惠 / 地址'],
+                    ['订单中心', '创建 / 状态 / 售后'],
+                    ['运营后台', '商品 / 用户 / 配置']
+                ];
+                var serviceTitles = [
+                    ['用户服务', '账号 / 认证 / 会员'],
+                    ['商品服务', '目录 / 搜索 / 定价'],
+                    ['订单服务', '交易 / 状态机'],
+                    ['支付服务', '支付 / 退款 / 对账'],
+                    ['库存服务', '库存 / 锁定 / 出库']
+                ];
+                var serviceX = [38, 270, 502, 734, 966];
+                var midX = [62, 348, 634, 920];
+                var midTitles = [
+                    ['Redis 缓存', '会话 / 热点数据'],
+                    ['消息队列', '异步任务 / 事件'],
+                    ['搜索引擎', '商品索引 / 全文检索'],
+                    ['对象存储', '图片 / 视频 / 文件']
+                ];
+                var dataX = [62, 348, 634, 920];
+                var dataTitles = [
+                    ['用户与商品库', 'MySQL · 主从读写'],
+                    ['订单数据库', 'MySQL · 事务与备份'],
+                    ['库存数据库', 'MySQL · 一致性校验'],
+                    ['数据分析仓库', '报表 / 行为分析']
+                ];
+
+                arrow(600, 145, 600, 181, '#456b72');
+                arrow(600, 237, 600, 278, '#456b72');
+                arrow(600, 343, 600, 382, '#655c88');
+                arrow(600, 447, 600, 486, '#8a744d');
+                arrow(600, 551, 600, 590, '#8a744d');
+                arrow(600, 655, 600, 668, '#69798b');
+
+                ctx.strokeStyle = '#41666b';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.moveTo(184, 149); ctx.lineTo(1016, 149); ctx.stroke();
+                [184, 600, 1016].forEach(function (center) { arrow(center, 149, center, 181, '#41666b'); });
+                for (var i = 0; i < accessX.length - 1; i++) {
+                    arrow(accessX[i] + 230, 204, accessX[i + 1], 204, '#41666b');
+                }
+                for (var j = 0; j < serviceX.length; j++) {
+                    var appCenter = appX[j] + 96;
+                    arrow(appCenter, 343, appCenter, 382, '#655c88');
+                }
+                for (var k = 0; k < midX.length; k++) {
+                    var dataCenter = dataX[k] + 109;
+                    arrow(dataCenter, 551, dataCenter, 590, '#8a744d');
+                }
+
+                node(64, 99, 240, 46, '顾客浏览器', 'PC / H5 · 浏览与下单', palette.access);
+                node(480, 99, 240, 46, '移动端用户', '小程序 / App', palette.access);
+                node(896, 99, 240, 46, '运营与商家', '商家后台 · 内容管理', palette.access);
+
+                for (var a = 0; a < accessX.length; a++) {
+                    node(accessX[a], 181, 230, 46, accessTitles[a][0], accessTitles[a][1], palette.access);
+                }
+                for (var b = 0; b < appX.length; b++) {
+                    node(appX[b], 278, 196, 52, appTitles[b][0], appTitles[b][1], palette.app);
+                    node(serviceX[b], 382, 196, 52, serviceTitles[b][0], serviceTitles[b][1], palette.service);
+                }
+                for (var c = 0; c < midX.length; c++) {
+                    node(midX[c], 486, 218, 52, midTitles[c][0], midTitles[c][1], palette.data);
+                    node(dataX[c], 590, 218, 52, dataTitles[c][0], dataTitles[c][1], palette.data);
+                }
+
+                roundRect(60, 686, 1080, 43, 8);
+                ctx.fillStyle = '#19222e';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(143,163,184,.35)';
+                ctx.stroke();
+                ctx.fillStyle = '#dce5ee';
+                ctx.font = '600 12px "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('日志采集  ·  指标监控  ·  链路追踪  ·  告警通知  ·  CI/CD 发布  ·  权限审计', 600, 712);
+                ctx.textAlign = 'left';
+
+            }
+
+            window.addEventListener('resize', draw);
+            draw();
+        }());
+    </script>
+</body>
+</html>
