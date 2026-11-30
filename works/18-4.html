@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<!--
+    功能名称：ECharts 图表练习（堆叠折线图 + 渐变堆叠面积图）
+    作者：赵婉彤（学号 524，类名前缀 zwt_ 为姓名缩写）
+    建立时间：2026-11-05
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-4 · ECharts 图表练习 - 524 赵婉彤</title>
+    <!-- 本地引入 ECharts（已下载到 cdn 目录，不依赖外网） -->
+    <script src="cdn/echarts.min.js"></script>
+    <style>
+        :root {
+            --zwt_ink: #22304a;
+            --zwt_sub: #6b7a95;
+            --zwt_line: #dde5f0;
+            --zwt_blue: #2f6fed;
+            --zwt_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zwt_paper);
+            color: var(--zwt_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zwt_page {
+            width: min(1040px, 100%);
+            margin: 0 auto;
+        }
+
+        .zwt_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zwt_line);
+            border-left: 6px solid var(--zwt_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zwt_head h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+            letter-spacing: .06em;
+        }
+
+        .zwt_head p {
+            margin: 10px 0 0;
+            color: var(--zwt_sub);
+            font-size: .95rem;
+        }
+
+        .zwt_sec-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 38px 0 16px;
+            font-size: 1.15rem;
+            letter-spacing: .08em;
+        }
+
+        .zwt_sec-title::before {
+            content: "";
+            width: 8px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--zwt_blue), #7aa5f7);
+        }
+
+        .zwt_sec-title small {
+            color: var(--zwt_sub);
+            font-weight: normal;
+            font-size: .8rem;
+        }
+
+        /* 图表卡片 */
+        .zwt_chart {
+            width: 100%;
+            height: 460px;
+            padding: 14px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(34, 48, 74, .07);
+        }
+
+        .zwt_chart-note {
+            margin: 10px 2px 0;
+            color: var(--zwt_sub);
+            font-size: .85rem;
+        }
+
+        .zwt_back {
+            display: inline-block;
+            margin-top: 40px;
+            padding: 8px 22px;
+            border: 1px solid var(--zwt_blue);
+            border-radius: 8px;
+            color: var(--zwt_blue);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zwt_back:hover { background: var(--zwt_blue); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zwt_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="zwt_page">
+        <header class="zwt_head">
+            <h1>ECharts 图表练习</h1>
+            <p>使用本地 ECharts（Apache ECharts 5，cdn/echarts.min.js）绘制堆叠折线图与渐变堆叠面积图两个图表。学号 524 · 赵婉彤</p>
+        </header>
+
+        <!-- ===== 图一：堆叠折线图（line-stack） ===== -->
+        <h2 class="zwt_sec-title">图一 · 堆叠折线图 <small>对应官方示例 line-stack</small></h2>
+        <div class="zwt_chart zwt_lineChart"></div>
+        <p class="zwt_chart-note">5 个渠道的访问量按同一 stack 值纵向叠加，鼠标悬停可查看每日合计。</p>
+
+        <!-- ===== 图二：渐变堆叠面积图（area-stack-gradient） ===== -->
+        <h2 class="zwt_sec-title">图二 · 渐变堆叠面积图 <small>对应官方示例 area-stack-gradient</small></h2>
+        <div class="zwt_chart zwt_areaChart"></div>
+        <p class="zwt_chart-note">areaStyle 使用 echarts.graphic.LinearGradient 上下渐变填充，线条平滑无标记点。</p>
+
+        <a class="zwt_back" href="index.html">← 返回课程作品集</a>
+
+        <footer>赵婉彤 · 524 · 高级网页设计 · 18-4 练习页（ECharts 本地引入）</footer>
+    </div>
+
+    <script>
+        // 通过类名获取容器，不使用 id 选择器
+        var zwt_lineEl = document.querySelector('.zwt_lineChart');
+        var zwt_areaEl = document.querySelector('.zwt_areaChart');
+        var zwt_lineChart = echarts.init(zwt_lineEl);
+        var zwt_areaChart = echarts.init(zwt_areaEl);
+
+        // ===== 图一：堆叠折线图 =====
+        var zwt_lineOption = {
+            title: { text: '一周访问量 · 堆叠折线图', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: {
+                data: ['邮件营销', '联盟广告', '视频广告', '直接访问', '搜索引擎'],
+                top: 32
+            },
+            grid: { left: '3%', right: '4%', top: 80, bottom: '3%', containLabel: true },
+            toolbox: { feature: { saveAsImage: {} } },
+            xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+            },
+            yAxis: { type: 'value' },
+            series: [
+                { name: '邮件营销', type: 'line', stack: '总量', data: [120, 132, 101, 134, 90, 230, 210] },
+                { name: '联盟广告', type: 'line', stack: '总量', data: [220, 182, 191, 234, 290, 330, 310] },
+                { name: '视频广告', type: 'line', stack: '总量', data: [150, 232, 201, 154, 190, 330, 410] },
+                { name: '直接访问', type: 'line', stack: '总量', data: [320, 332, 301, 334, 390, 330, 320] },
+                { name: '搜索引擎', type: 'line', stack: '总量', data: [820, 932, 901, 934, 1290, 1330, 1320] }
+            ]
+        };
+
+        // ===== 图二：渐变堆叠面积图 =====
+        var zwt_areaOption = {
+            color: ['#80FFA5', '#00DDFF', '#37A2FF', '#FF0087', '#FFBF00'],
+            title: { text: '一周访问量 · 渐变堆叠面积图', left: 'center', textStyle: { color: '#22304a' } },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } }
+            },
+            legend: {
+                data: ['邮件营销', '联盟广告', '视频广告', '直接访问', '搜索引擎'],
+                top: 32
+            },
+            grid: { left: '3%', right: '4%', top: 80, bottom: '3%', containLabel: true },
+            toolbox: { feature: { saveAsImage: {} } },
+            xAxis: [{
+                type: 'category',
+                boundaryGap: false,
+                data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+            }],
+            yAxis: [{ type: 'value' }],
+            series: [
+                {
+                    name: '邮件营销', type: 'line', smooth: true,
+                    lineStyle: { width: 0 }, showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#80FFA5' },
+                            { offset: 1, color: '#BD5EFF' }
+                        ])
+                    },
+                    emphasis: { focus: 'series' },
+                    data: [140, 232, 101, 264, 90, 340, 250]
+                },
+                {
+                    name: '联盟广告', type: 'line', smooth: true,
+                    lineStyle: { width: 0 }, showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#00DDFF' },
+                            { offset: 1, color: '#0057FF' }
+                        ])
+                    },
+                    emphasis: { focus: 'series' },
+                    data: [120, 282, 111, 234, 220, 340, 310]
+                },
+                {
+                    name: '视频广告', type: 'line', smooth: true,
+                    lineStyle: { width: 0 }, showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#37A2FF' },
+                            { offset: 0.8, color: '#0047AB' }
+                        ])
+                    },
+                    emphasis: { focus: 'series' },
+                    data: [320, 132, 201, 334, 190, 130, 220]
+                },
+                {
+                    name: '直接访问', type: 'line', smooth: true,
+                    lineStyle: { width: 0 }, showSymbol: false,
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#FF0087' },
+                            { offset: 1, color: '#7B0037' }
+                        ])
+                    },
+                    emphasis: { focus: 'series' },
+                    data: [620, 232, 301, 534, 290, 330, 320]
+                },
+                {
+                    name: '搜索引擎', type: 'line', smooth: true,
+                    lineStyle: { width: 0 }, showSymbol: false,
+                    label: { show: true, position: 'top' },
+                    areaStyle: {
+                        opacity: 0.8,
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#FFBF00' },
+                            { offset: 1, color: '#C27100' }
+                        ])
+                    },
+                    emphasis: { focus: 'series' },
+                    data: [820, 932, 901, 934, 1290, 1330, 1320]
+                }
+            ]
+        };
+
+        zwt_lineChart.setOption(zwt_lineOption);
+        zwt_areaChart.setOption(zwt_areaOption);
+
+        // 窗口变化时图表自适应
+        window.addEventListener('resize', function () {
+            zwt_lineChart.resize();
+            zwt_areaChart.resize();
+        });
+    </script>
+</body>
+</html>

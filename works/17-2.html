@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!--
+    功能名称：Fetch 获取接口数据
+    作者：赵婉彤
+    建立时间：2026-11-02
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>17-2 · Fetch 获取接口数据</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            padding: 30px 16px 60px;
+            background: #12161c;
+            color: #d8dee6;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+        .page { max-width: 1000px; margin: 0 auto; }
+        .eyebrow { color: #4fa3e3; font-size: 13px; letter-spacing: .12em; margin-bottom: 6px; }
+        h1 { font-size: 26px; color: #f5f7fa; margin-bottom: 10px; }
+        .intro { color: #8b96a3; font-size: 14px; margin-bottom: 26px; }
+        .intro code { background: #1d232c; color: #7fb3e8; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; }
+
+        .section-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; color: #f0f3f6; margin: 34px 0 6px;
+        }
+        .section-title::before { content: ""; width: 4px; height: 18px; background: #4fa3e3; border-radius: 2px; }
+        .url { font: 12px/1.6 Consolas, monospace; color: #6d8bab; background: #1a2029; padding: 6px 12px; border-radius: 6px; margin-bottom: 14px; word-break: break-all; }
+        .url b { color: #4fa3e3; font-weight: 700; }
+
+        .btn {
+            padding: 9px 20px; border: none; border-radius: 8px;
+            background: #4fa3e3; color: #12161c;
+            font: 700 13px/1 "Microsoft YaHei", sans-serif; cursor: pointer;
+            transition: transform .15s ease, background .15s ease;
+            margin-bottom: 14px;
+        }
+        .btn:hover { background: #6cb8f0; transform: translateY(-2px); }
+        .btn:disabled { background: #3a4653; color: #7c8894; cursor: wait; transform: none; }
+
+        .loading { color: #e8a45c; font-size: 13px; padding: 10px 0; }
+        .loading::after { content: "⏳"; margin-left: 6px; }
+        .error { color: #ef7b68; font: 13px/1.7 Consolas, monospace; padding: 10px 0; }
+
+        /* 狗狗图片区 */
+        .dog-row { display: flex; gap: 14px; flex-wrap: wrap; }
+        .dog-row img {
+            width: 260px; height: 190px; object-fit: cover;
+            border-radius: 10px; border: 1px solid #2c3540;
+        }
+
+        /* 表格 */
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 9px 12px; border-bottom: 1px solid #262e39; text-align: left; }
+        th { color: #4fa3e3; font-weight: 700; }
+        tr:hover td { background: #1a2029; }
+
+        /* 商品卡片 */
+        .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+        .prod {
+            background: #191f28; border: 1px solid #262e39; border-radius: 10px;
+            padding: 12px; cursor: pointer; transition: transform .2s ease, border-color .2s ease;
+        }
+        .prod:hover { transform: translateY(-4px); border-color: #4fa3e3; }
+        .prod.on { border-color: #e8a45c; }
+        .prod img { width: 100%; height: 130px; object-fit: contain; background: #fff; border-radius: 8px; }
+        .prod h4 {
+            font-size: 13px; color: #e6ebf1; margin: 8px 0 4px; font-weight: 700;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .prod .price { color: #e8913d; font: 700 14px Consolas, monospace; }
+        .prod .rate { color: #8b96a3; font-size: 12px; }
+
+        /* 详情面板 */
+        .detail {
+            margin-top: 14px; background: #191f28; border: 1px solid #e8a45c;
+            border-radius: 10px; padding: 16px 18px;
+            display: none; animation: fadeUp .3s ease;
+        }
+        .detail.show { display: flex; gap: 18px; flex-wrap: wrap; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .detail img { width: 180px; height: 180px; object-fit: contain; background: #fff; border-radius: 10px; flex-shrink: 0; }
+        .detail h4 { color: #f0f3f6; font-size: 16px; }
+        .detail .dprice { color: #e8913d; font: 700 20px Consolas, monospace; margin: 4px 0; }
+        .detail p { font-size: 13px; color: #8b96a3; }
+        .detail .durl { font: 11px Consolas, monospace; color: #6d8bab; margin-top: 8px; word-break: break-all; }
+
+        /* POST 表单 */
+        .post-box {
+            background: #191f28; border: 1px solid #262e39; border-radius: 10px; padding: 16px 18px; max-width: 620px;
+        }
+        .post-box input, .post-box textarea {
+            width: 100%; margin-bottom: 10px;
+            background: #12161c; border: 1px solid #2c3540; border-radius: 8px;
+            color: #cfe0f0; font: 13px/1.6 "Microsoft YaHei", sans-serif; padding: 9px 12px; outline: none;
+        }
+        .post-box textarea { height: 80px; resize: vertical; }
+        .post-box input:focus, .post-box textarea:focus { border-color: #4fa3e3; }
+        #postRes { margin-top: 4px; }
+        .ok-msg { color: #8fce6e; font: 13px/1.8 Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <p class="eyebrow">LESSON 17 · 网络请求</p>
+        <h1>Fetch：向接口要数据</h1>
+        <p class="intro">
+            使用原生 <code>fetch</code> + <code>async / await</code> 请求 6 个开放接口（全部允许跨域 CORS），
+            覆盖 GET 列表、GET 详情、POST 提交三种场景。每次请求都带加载中与错误提示。
+        </p>
+
+        <!-- 一、随机狗狗图片 -->
+        <h2 class="section-title">一、GET · 随机狗狗图片</h2>
+        <p class="url"><b>GET</b> https://dog.ceo/api/breeds/image/random &nbsp;|&nbsp; <b>GET</b> https://dog.ceo/api/breed/hound/images/random/3</p>
+        <button class="btn" id="btnDog">随机换一只 🐶</button>
+        <button class="btn" id="btnHound">来三只猎犬</button>
+        <div class="dog-row" id="dogBox"><p class="loading">点击按钮发起请求</p></div>
+
+        <!-- 二、用户列表 -->
+        <h2 class="section-title">二、GET · 用户列表（渲染表格）</h2>
+        <p class="url"><b>GET</b> https://jsonplaceholder.typicode.com/users</p>
+        <button class="btn" id="btnUsers">获取 10 个用户</button>
+        <div id="userBox"><p class="loading">等待请求</p></div>
+
+        <!-- 三、文章列表 -->
+        <h2 class="section-title">三、GET · 文章列表（截取前 5 条）</h2>
+        <p class="url"><b>GET</b> https://jsonplaceholder.typicode.com/posts</p>
+        <button class="btn" id="btnPosts">获取文章</button>
+        <div id="postListBox"><p class="loading">等待请求</p></div>
+
+        <!-- 四、商品列表与详情联动 -->
+        <h2 class="section-title">四、列表与详情联动（点击卡片查详情）</h2>
+        <p class="url"><b>GET</b> https://dummyjson.com/products?limit=8 &nbsp;→&nbsp; 点击后 <b>GET</b> https://dummyjson.com/products/{id}</p>
+        <button class="btn" id="btnProds">加载商品列表</button>
+        <div class="prod-grid" id="prodGrid"></div>
+        <div class="detail" id="detailBox"></div>
+
+        <!-- 五、另一个商品接口 -->
+        <h2 class="section-title">五、GET · 换一个商城接口（FakeStore）</h2>
+        <p class="url"><b>GET</b> https://fakestoreapi.com/products</p>
+        <button class="btn" id="btnFake">加载 FakeStore 商品</button>
+        <div class="prod-grid" id="fakeGrid"></div>
+
+        <!-- 六、POST 提交 -->
+        <h2 class="section-title">六、POST · 向服务器提交新文章</h2>
+        <p class="url"><b>POST</b> https://jsonplaceholder.typicode.com/posts</p>
+        <div class="post-box">
+            <input id="pTitle" placeholder="文章标题" value="赵婉彤的第一篇网络文章">
+            <textarea id="pBody" placeholder="文章内容">这是用 fetch 的 POST 方法提交的数据，服务器会返回一个带 id 的新资源。</textarea>
+            <button class="btn" id="btnPost" style="margin-bottom:0">提交到服务器</button>
+            <div id="postRes"></div>
+        </div>
+    </main>
+
+    <script>
+        // ============================================================
+        // 通用请求函数：async/await + 错误处理
+        // res.ok 检查状态码（404/500 不会进 catch，必须手动判断）
+        // ============================================================
+        async function getData(url, boxId) {
+            var box = document.getElementById(boxId);
+            box.innerHTML = '<p class="loading">请求中 ' + url.split('/api/').pop().split('.com').pop() + '</p>';
+            try {
+                var res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+                return await res.json();
+            } catch (e) {
+                box.innerHTML = '<p class="error">✗ 请求失败：' + e.message + '</p>';
+                return null;
+            }
+        }
+
+        // ============ 一、随机狗狗 ============
+        var dogBox = document.getElementById('dogBox');
+        document.getElementById('btnDog').addEventListener('click', async function () {
+            var data = await getData('https://dog.ceo/api/breeds/image/random', 'dogBox');
+            if (data) dogBox.innerHTML = '<img src="' + data.message + '" alt="随机狗狗">';
+        });
+        document.getElementById('btnHound').addEventListener('click', async function () {
+            var data = await getData('https://dog.ceo/api/breed/hound/images/random/3', 'dogBox');
+            if (data) {
+                dogBox.innerHTML = '';
+                data.message.forEach(function (u) {
+                    var img = document.createElement('img');
+                    img.src = u; img.alt = '猎犬';
+                    dogBox.appendChild(img);
+                });
+            }
+        });
+
+        // ============ 二、用户列表 ============
+        document.getElementById('btnUsers').addEventListener('click', async function () {
+            var list = await getData('https://jsonplaceholder.typicode.com/users', 'userBox');
+            if (!list) return;
+            var html = '<table><tr><th>ID</th><th>姓名</th><th>邮箱</th><th>城市</th><th>公司</th></tr>';
+            list.forEach(function (u) {
+                html += '<tr><td>' + u.id + '</td><td>' + u.name + '</td><td>' + u.email +
+                        '</td><td>' + u.address.city + '</td><td>' + u.company.name + '</td></tr>';
+            });
+            document.getElementById('userBox').innerHTML = html + '</table>';
+        });
+
+        // ============ 三、文章列表 ============
+        document.getElementById('btnPosts').addEventListener('click', async function () {
+            var list = await getData('https://jsonplaceholder.typicode.com/posts', 'postListBox');
+            if (!list) return;
+            var html = '';
+            list.slice(0, 5).forEach(function (p) {
+                html += '<p style="font-size:13px;color:#e6ebf1;margin:10px 0 2px"><b>#' + p.id + ' ' + p.title + '</b></p>' +
+                        '<p style="font-size:12px;color:#8b96a3">' + p.body.replace(/\n/g, ' ') + '</p>';
+            });
+            document.getElementById('postListBox').innerHTML = html;
+        });
+
+        // ============ 四、商品列表与详情联动 ============
+        var prodGrid = document.getElementById('prodGrid');
+        var detailBox = document.getElementById('detailBox');
+
+        document.getElementById('btnProds').addEventListener('click', async function () {
+            var data = await getData('https://dummyjson.com/products?limit=8', 'prodGrid');
+            if (!data) return;
+            prodGrid.innerHTML = '';
+            data.products.forEach(function (p) {
+                var card = document.createElement('div');
+                card.className = 'prod';
+                card.innerHTML =
+                    '<img src="' + p.thumbnail + '" alt="' + p.title + '">' +
+                    '<h4>' + p.title + '</h4>' +
+                    '<span class="price">￥' + p.price + '</span> ' +
+                    '<span class="rate">★' + p.rating.toFixed(1) + '</span>';
+                // 点击卡片 → 按 ID 请求详情
+                card.addEventListener('click', function () {
+                    document.querySelectorAll('.prod').forEach(function (c) { c.classList.remove('on'); });
+                    card.classList.add('on');
+                    loadDetail(p.id);
+                });
+                prodGrid.appendChild(card);
+            });
+        });
+
+        async function loadDetail(id) {
+            detailBox.classList.add('show');
+            detailBox.innerHTML = '<p class="loading">正在获取 ' + id + ' 号商品详情</p>';
+            var p = await getData('https://dummyjson.com/products/' + id, 'prodGrid');
+            if (!p) { detailBox.classList.remove('show'); return; }
+            detailBox.innerHTML =
+                '<img src="' + p.thumbnail + '" alt="' + p.title + '">' +
+                '<div style="flex:1;min-width:240px">' +
+                    '<h4>' + p.title + '</h4>' +
+                    '<p class="dprice">￥' + p.price + ' <span style="font-size:12px;color:#8b96a3">原价￥' + (p.price / (1 - p.discountPercentage / 100)).toFixed(2) + '</span></p>' +
+                    '<p>评分 ★' + p.rating + ' ｜ 库存 ' + p.stock + ' ｜ 品牌 ' + p.brand + '</p>' +
+                    '<p style="margin-top:6px">' + p.description + '</p>' +
+                    '<p class="durl">本次请求：GET https://dummyjson.com/products/' + p.id + '</p>' +
+                '</div>';
+        }
+
+        // ============ 五、FakeStore 商品 ============
+        document.getElementById('btnFake').addEventListener('click', async function () {
+            var list = await getData('https://fakestoreapi.com/products', 'fakeGrid');
+            if (!list) return;
+            var grid = document.getElementById('fakeGrid');
+            grid.innerHTML = '';
+            list.slice(0, 8).forEach(function (p) {
+                var card = document.createElement('div');
+                card.className = 'prod';
+                card.innerHTML =
+                    '<img src="' + p.image + '" alt="' + p.title + '">' +
+                    '<h4>' + p.title + '</h4>' +
+                    '<span class="price">$' + p.price + '</span> ' +
+                    '<span class="rate">★' + Math.round(p.rating.rate * 10) / 10 + '</span>';
+                grid.appendChild(card);
+            });
+        });
+
+        // ============ 六、POST 提交 ============
+        document.getElementById('btnPost').addEventListener('click', async function () {
+            var btn = this, resBox = document.getElementById('postRes');
+            btn.disabled = true;
+            resBox.innerHTML = '<p class="loading">正在提交…</p>';
+            try {
+                var res = await fetch('https://jsonplaceholder.typicode.com/posts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: document.getElementById('pTitle').value,
+                        body: document.getElementById('pBody').value,
+                        userId: 55
+                    })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var data = await res.json();
+                resBox.innerHTML = '<p class="ok-msg">✓ 提交成功，服务器返回（HTTP ' + res.status + '）：\n' + JSON.stringify(data, null, 2) + '</p>';
+            } catch (e) {
+                resBox.innerHTML = '<p class="error">✗ 提交失败：' + e.message + '</p>';
+            }
+            btn.disabled = false;
+        });
+    </script>
+</body>
+</html>

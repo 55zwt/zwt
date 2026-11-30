@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!--
+    功能名称：基于 Mermaid 的智能客服系统流程图与 ER 图
+    作者：赵婉彤（学号 524，类名前缀 zwt_ 为姓名缩写）
+    建立时间：2026-11-05
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-6 · 智能客服系统流程图与 ER 图（Mermaid）- 524 赵婉彤</title>
+    <!-- 本地引入 Mermaid（已下载到 cdn 目录，不依赖外网） -->
+    <script src="cdn/mermaid.min.js"></script>
+    <style>
+        :root {
+            --zwt_ink: #22304a;
+            --zwt_sub: #6b7a95;
+            --zwt_line: #dde5f0;
+            --zwt_blue: #2f6fed;
+            --zwt_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zwt_paper);
+            color: var(--zwt_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zwt_page {
+            width: min(1040px, 100%);
+            margin: 0 auto;
+        }
+
+        .zwt_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zwt_line);
+            border-left: 6px solid var(--zwt_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zwt_head h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+            letter-spacing: .06em;
+        }
+
+        .zwt_head p {
+            margin: 10px 0 0;
+            color: var(--zwt_sub);
+            font-size: .95rem;
+        }
+
+        .zwt_sec-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 38px 0 16px;
+            font-size: 1.15rem;
+            letter-spacing: .08em;
+        }
+
+        .zwt_sec-title::before {
+            content: "";
+            width: 8px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--zwt_blue), #7aa5f7);
+        }
+
+        .zwt_sec-title small {
+            color: var(--zwt_sub);
+            font-weight: normal;
+            font-size: .8rem;
+        }
+
+        /* Mermaid 图表卡片 */
+        .zwt_diagram {
+            padding: 20px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(34, 48, 74, .07);
+            overflow-x: auto;
+        }
+
+        .zwt_diagram .mermaid {
+            display: flex;
+            justify-content: center;
+            min-width: 680px;
+        }
+
+        .zwt_diagram-note {
+            margin: 10px 2px 0;
+            color: var(--zwt_sub);
+            font-size: .85rem;
+        }
+
+        .zwt_back {
+            display: inline-block;
+            margin-top: 40px;
+            padding: 8px 22px;
+            border: 1px solid var(--zwt_blue);
+            border-radius: 8px;
+            color: var(--zwt_blue);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zwt_back:hover { background: var(--zwt_blue); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zwt_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="zwt_page">
+        <header class="zwt_head">
+            <h1>基于 Mermaid 的智能客服系统图示</h1>
+            <p>使用本地 Mermaid（cdn/mermaid.min.js）以"文本即图"的方式绘制智能客服系统的业务流程图（flowchart）与数据库实体关系图（erDiagram）。学号 524 · 赵婉彤</p>
+        </header>
+
+        <!-- ===== 图一：智能客服系统流程图 ===== -->
+        <h2 class="zwt_sec-title">图一 · 智能客服系统流程图 <small>flowchart TD</small></h2>
+        <div class="zwt_diagram">
+            <pre class="mermaid">
+flowchart TD
+    A([用户进入客服页面]) --> B[输入问题描述]
+    B --> C[输入预处理<br/>分词 / 去噪 / 拼写纠正]
+    C --> D{意图识别引擎<br/>NLP 分类}
+    D -->|置信度 ≥ 0.85| E[知识库检索<br/>向量匹配 FAQ]
+    D -->|0.5 ≤ 置信度 &lt; 0.85| F[追问澄清<br/>引导用户补充]
+    D -->|置信度 &lt; 0.5| G[转接人工客服]
+    F --> D
+    E --> H[答案生成与组装<br/>模板 + 知识片段]
+    H --> I[回复用户]
+    I --> J{用户评价}
+    J -->|满意| K([会话结束])
+    J -->|不满意| G
+    G --> L[创建人工工单]
+    L --> M[人工处理并回复]
+    M --> K
+    L -.记录.-> N[(会话日志库<br/>用于模型优化)]
+    E -.记录.-> N
+            </pre>
+        </div>
+        <p class="zwt_diagram-note">菱形为意图识别置信度分支；虚线表示会话与检索结果写入日志库，供后续模型迭代优化。</p>
+
+        <!-- ===== 图二：智能客服系统 ER 图 ===== -->
+        <h2 class="zwt_sec-title">图二 · 智能客服系统 ER 图 <small>erDiagram</small></h2>
+        <div class="zwt_diagram">
+            <pre class="mermaid">
+erDiagram
+    USER ||--o{ SESSION : "发起"
+    USER ||--o{ TICKET : "提交"
+    SESSION ||--|{ MESSAGE : "包含"
+    SESSION ||--o| TICKET : "升级为"
+    MESSAGE }o--|| INTENT : "命中"
+    INTENT ||--o{ KB_ARTICLE : "关联"
+    TICKET }o--|| CS_AGENT : "受理"
+
+    USER {
+        bigint user_id PK "用户ID"
+        varchar nickname "昵称"
+        varchar phone "手机号"
+        datetime created_at "注册时间"
+    }
+    SESSION {
+        bigint session_id PK "会话ID"
+        bigint user_id FK "用户ID"
+        varchar channel "渠道"
+        tinyint status "状态"
+        datetime started_at "开始时间"
+    }
+    MESSAGE {
+        bigint message_id PK "消息ID"
+        bigint session_id FK "会话ID"
+        tinyint sender "发送方"
+        text content "消息内容"
+        float confidence "意图置信度"
+        datetime sent_at "发送时间"
+    }
+    INTENT {
+        bigint intent_id PK "意图ID"
+        varchar name "意图名称"
+        varchar category "意图分类"
+    }
+    KB_ARTICLE {
+        bigint article_id PK "知识条目ID"
+        bigint intent_id FK "关联意图"
+        varchar title "标题"
+        text body "答案正文"
+        int hit_count "命中次数"
+    }
+    TICKET {
+        bigint ticket_id PK "工单ID"
+        bigint session_id FK "来源会话"
+        bigint user_id FK "用户ID"
+        bigint agent_id FK "客服ID"
+        tinyint priority "优先级"
+        tinyint state "工单状态"
+    }
+    CS_AGENT {
+        bigint agent_id PK "客服ID"
+        varchar name "客服姓名"
+        varchar group_name "所属技能组"
+        tinyint online "是否在线"
+    }
+            </pre>
+        </div>
+        <p class="zwt_diagram-note">7 个实体：用户、会话、消息、意图、知识条目、工单、人工客服；PK 为主键、FK 为外键，|o–o| 表示 0/1 对多关系。</p>
+
+        <a class="zwt_back" href="index.html">← 返回课程作品集</a>
+
+        <footer>赵婉彤 · 524 · 高级网页设计 · 18-6 练习页（Mermaid 本地引入）</footer>
+    </div>
+
+    <script>
+        // 初始化 Mermaid（通过类名容器渲染，页面不使用 id 选择器）
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+                fontSize: '14px',
+                primaryColor: '#e8effc',
+                primaryBorderColor: '#2f6fed',
+                primaryTextColor: '#22304a',
+                lineColor: '#8fa8d9',
+                secondaryColor: '#fff4e2',
+                tertiaryColor: '#f4f7fc'
+            },
+            flowchart: { curve: 'basis', useMaxWidth: true },
+            er: { useMaxWidth: true }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<!--
+    功能名称：JSON 数据格式
+    作者：赵婉彤
+    建立时间：2026-11-02
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>17-1 · JSON 数据格式</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            padding: 30px 16px 60px;
+            background: #12161c;
+            color: #d8dee6;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+        .page { max-width: 1000px; margin: 0 auto; }
+        .eyebrow { color: #e8913d; font-size: 13px; letter-spacing: .12em; margin-bottom: 6px; }
+        h1 { font-size: 26px; color: #f5f7fa; margin-bottom: 10px; }
+        .intro { color: #8b96a3; font-size: 14px; margin-bottom: 28px; }
+        .intro code, .tip code { background: #1d232c; color: #e8a45c; padding: 1px 6px; border-radius: 3px; font-family: Consolas, monospace; }
+
+        .section-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 18px; color: #f0f3f6; margin: 34px 0 14px;
+        }
+        .section-title::before { content: ""; width: 4px; height: 18px; background: #e8913d; border-radius: 2px; }
+        .section-desc { color: #8b96a3; font-size: 13px; margin-bottom: 14px; }
+
+        /* ===== 语法规则卡片 ===== */
+        .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+        .rule {
+            background: #191f28; border: 1px solid #262e39;
+            border-radius: 10px; padding: 16px 18px;
+        }
+        .rule h3 { font-size: 15px; color: #f0f3f6; margin-bottom: 8px; }
+        .rule h3 em { font-style: normal; color: #e8913d; font-family: Consolas, monospace; margin-right: 6px; }
+        .rule p { font-size: 13px; color: #8b96a3; }
+        .rule pre { margin-top: 10px; font: 12px/1.7 Consolas, monospace; color: #9fb4c9; }
+
+        /* ===== 互转演示 ===== */
+        .duo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+        @media (max-width: 760px) { .duo { grid-template-columns: 1fr; } }
+        .pane {
+            background: #191f28; border: 1px solid #262e39;
+            border-radius: 10px; padding: 14px 16px;
+        }
+        .pane h4 { font-size: 14px; color: #f0f3f6; margin-bottom: 10px; }
+        .pane h4 span { color: #e8913d; }
+        pre.code {
+            font: 12px/1.8 Consolas, monospace;
+            color: #b8c7d6; white-space: pre-wrap; word-break: break-all;
+        }
+        pre.code .k { color: #7fb3e8; }
+        pre.code .s { color: #a3d08a; }
+        pre.code .n { color: #e8a45c; }
+        .mid { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+        .mid button {
+            padding: 9px 16px; border: none; border-radius: 8px;
+            background: #e8913d; color: #12161c;
+            font: 700 13px/1 "Microsoft YaHei", sans-serif; cursor: pointer;
+            transition: transform .15s ease, background .15s ease;
+        }
+        .mid button:hover { background: #f2a45a; transform: translateY(-2px); }
+        .arrow { text-align: center; color: #5b6673; font-size: 18px; }
+
+        /* ===== 在线校验器 ===== */
+        .checker {
+            background: #191f28; border: 1px solid #262e39;
+            border-radius: 10px; padding: 16px 18px;
+        }
+        .checker textarea {
+            width: 100%; height: 130px; resize: vertical;
+            background: #12161c; border: 1px solid #2c3540; border-radius: 8px;
+            color: #cfe0f0; font: 13px/1.7 Consolas, monospace;
+            padding: 10px 12px; outline: none;
+        }
+        .checker textarea:focus { border-color: #e8913d; }
+        .checker .bar { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+        .checker .bar button {
+            padding: 8px 18px; border: 1px solid #e8913d; border-radius: 8px;
+            background: none; color: #e8913d; font: 700 13px/1 "Microsoft YaHei", sans-serif;
+            cursor: pointer; transition: background .15s ease, color .15s ease;
+        }
+        .checker .bar button:hover { background: #e8913d; color: #12161c; }
+        #msg { font: 13px/1.6 Consolas, monospace; }
+        #msg.ok  { color: #8fce6e; }
+        #msg.bad { color: #ef7b68; }
+        #pretty { margin-top: 12px; }
+
+        /* ===== 实战渲染 ===== */
+        .stu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
+        .stu {
+            background: #191f28; border: 1px solid #262e39; border-radius: 10px;
+            padding: 16px; transition: transform .2s ease, border-color .2s ease;
+        }
+        .stu:hover { transform: translateY(-4px); border-color: #e8913d; }
+        .stu h4 { color: #f0f3f6; font-size: 15px; }
+        .stu .major { color: #e8913d; font-size: 12px; margin: 2px 0 10px; }
+        .stu p { font-size: 13px; color: #8b96a3; }
+        .stu p b { color: #b8c7d6; }
+        .bar-out { height: 6px; border-radius: 3px; background: #262e39; margin-top: 6px; overflow: hidden; }
+        .bar-out i { display: block; height: 100%; background: linear-gradient(90deg, #e8913d, #f2c14e); border-radius: 3px; }
+
+        /* ===== 常见错误 ===== */
+        .err-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+        .err { background: #191f28; border: 1px solid #262e39; border-radius: 10px; padding: 14px 16px; }
+        .err h4 { font-size: 14px; margin-bottom: 8px; }
+        .err .no  { color: #ef7b68; }
+        .err .yes { color: #8fce6e; }
+        .err pre { font: 12px/1.8 Consolas, monospace; }
+        .err .no  pre { color: #d68b7e; }
+        .err .yes pre { color: #9fc78f; }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <p class="eyebrow">LESSON 17 · 数据交换格式</p>
+        <h1>JSON：JavaScript 对象表示法</h1>
+        <p class="intro">
+            JSON（JavaScript Object Notation）是一种轻量级的数据交换格式，前后端传数据基本都用它。
+            核心只有两个方法：<code>JSON.stringify()</code> 把对象变字符串，<code>JSON.parse()</code> 把字符串变回对象。
+        </p>
+
+        <!-- 一、语法规则 -->
+        <h2 class="section-title">一、语法四规则</h2>
+        <div class="rule-grid">
+            <div class="rule">
+                <h3><em>01</em>键必须双引号</h3>
+                <p>键名一律用双引号包裹，单引号或裸键名都是非法 JSON。</p>
+                <pre>{"name": "赵婉彤"}</pre>
+            </div>
+            <div class="rule">
+                <h3><em>02</em>值只有六种</h3>
+                <p>字符串、数值、布尔、null、对象、数组——没有 undefined，不能写函数。</p>
+                <pre>{"ok": true, "score": 98, "tag": null}</pre>
+            </div>
+            <div class="rule">
+                <h3><em>03</em>逗号不能多</h3>
+                <p>成员之间用逗号分隔，最后一项后面不能再写逗号。</p>
+                <pre>{"a": 1, "b": 2}</pre>
+            </div>
+            <div class="rule">
+                <h3><em>04</em>结构可嵌套</h3>
+                <p>对象里套数组、数组里套对象，层层嵌套表达复杂数据。</p>
+                <pre>{"list": [{"id": 1}, {"id": 2}]}</pre>
+            </div>
+        </div>
+
+        <!-- 二、对象 ↔ JSON 互转 -->
+        <h2 class="section-title">二、对象与 JSON 字符串互转</h2>
+        <p class="section-desc">中间两个按钮执行的是真实代码：JSON.stringify() 与 JSON.parse()。</p>
+        <div class="duo">
+            <div class="pane">
+                <h4><span>JS 对象</span>（内存里）</h4>
+                <pre class="code" id="objSide"></pre>
+            </div>
+            <div class="mid">
+                <button id="btnStr">stringify() →</button>
+                <div class="arrow">⇅</div>
+                <button id="btnParse">← parse()</button>
+            </div>
+            <div class="pane">
+                <h4><span>JSON 字符串</span>（网络传输）</h4>
+                <pre class="code" id="jsonSide"></pre>
+            </div>
+        </div>
+
+        <!-- 三、在线校验器 -->
+        <h2 class="section-title">三、JSON 在线校验器</h2>
+        <p class="section-desc">把任意 JSON 粘贴进来点「校验」，合法则格式化显示，非法会提示语法错误位置——用的就是 JSON.parse() 的 try...catch。</p>
+        <div class="checker">
+            <textarea id="input" spellcheck="false">{"姓名":"赵婉彤","爱好":["网页设计","摄影"],"及格":true}</textarea>
+            <div class="bar">
+                <button id="btnCheck">校验并格式化</button>
+                <button id="btnBad">故意写错试试</button>
+            </div>
+            <p id="msg"></p>
+            <pre class="code" id="pretty"></pre>
+        </div>
+
+        <!-- 四、实战渲染 -->
+        <h2 class="section-title">四、实战：用一段 JSON 渲染学生卡片</h2>
+        <p class="section-desc">下面 4 张卡片全部由一段 JSON 字符串经 parse() 后遍历生成。</p>
+        <div class="stu-grid" id="stuGrid"></div>
+
+        <!-- 五、常见错误 -->
+        <h2 class="section-title">五、常见错误对照</h2>
+        <div class="err-grid">
+            <div class="err">
+                <h4><span class="no">✗ 错误</span>：单引号</h4>
+                <pre>{'name': 'zwt'}</pre>
+            </div>
+            <div class="err">
+                <h4><span class="yes">✓ 正确</span>：双引号</h4>
+                <pre>{"name": "zwt"}</pre>
+            </div>
+            <div class="err">
+                <h4><span class="no">✗ 错误</span>：末尾多逗号</h4>
+                <pre>{"a": 1, "b": 2,}</pre>
+            </div>
+            <div class="err">
+                <h4><span class="yes">✓ 正确</span>：去掉尾逗号</h4>
+                <pre>{"a": 1, "b": 2}</pre>
+            </div>
+        </div>
+
+        <p class="tip intro" style="margin-top:30px">
+            小贴士：JSON 源自 JS 语法但已成独立标准，Python、Java 等语言都能解析；
+            浏览器里 localStorage 存数据、调接口拿数据，都要和 JSON 打交道。
+        </p>
+    </main>
+
+    <script>
+        // ============ 二、互转演示 ============
+        var book = { title: '网页设计与制作', price: 59.8, tags: ['HTML', 'CSS', 'JS'], hot: true };
+
+        // 渲染左侧：JS 对象源码样式
+        document.getElementById('objSide').innerHTML =
+            '<span class="k">var</span> book = {\n' +
+            '    <span class="k">title</span>: <span class="s">"网页设计与制作"</span>,\n' +
+            '    <span class="k">price</span>: <span class="n">59.8</span>,\n' +
+            '    <span class="k">tags</span>: [<span class="s">"HTML"</span>, <span class="s">"CSS"</span>, <span class="s">"JS"</span>],\n' +
+            '    <span class="k">hot</span>: <span class="n">true</span>\n' +
+            '};';
+
+        // 渲染右侧：stringify 的真实结果
+        var jsonText = JSON.stringify(book, null, 2);
+        document.getElementById('jsonSide').textContent = jsonText;
+
+        // 点按钮：把结果写进对面面板并高亮闪烁
+        function flash(id) {
+            var el = document.getElementById(id);
+            el.style.transition = 'none';
+            el.style.opacity = '0.3';
+            requestAnimationFrame(function () {
+                el.style.transition = 'opacity .4s ease';
+                el.style.opacity = '1';
+            });
+        }
+        document.getElementById('btnStr').addEventListener('click', function () {
+            document.getElementById('jsonSide').textContent = JSON.stringify(book, null, 2);
+            flash('jsonSide');
+        });
+        document.getElementById('btnParse').addEventListener('click', function () {
+            var back = JSON.parse(jsonText);
+            document.getElementById('objSide').innerHTML =
+                '<span class="k">var</span> back = JSON.parse(json);\n\n' +
+                '<span class="k">back.title</span> → <span class="s">"' + back.title + '"</span>\n' +
+                '<span class="k">back.tags[0]</span> → <span class="s">"' + back.tags[0] + '"</span>\n' +
+                '<span class="k">typeof back</span> → <span class="n">"object"</span>';
+            flash('objSide');
+        });
+
+        // ============ 三、校验器 ============
+        var input = document.getElementById('input');
+        var msg = document.getElementById('msg');
+        var pretty = document.getElementById('pretty');
+
+        function check() {
+            try {
+                var data = JSON.parse(input.value);
+                msg.className = 'ok';
+                msg.textContent = '✓ 合法 JSON，已格式化：';
+                pretty.textContent = JSON.stringify(data, null, 4);
+            } catch (e) {
+                msg.className = 'bad';
+                msg.textContent = '✗ 语法错误：' + e.message;
+                pretty.textContent = '';
+            }
+        }
+        document.getElementById('btnCheck').addEventListener('click', check);
+        document.getElementById('btnBad').addEventListener('click', function () {
+            input.value = "{'姓名': '赵婉彤', '爱好': ['网页设计',],}";   // 单引号 + 尾逗号
+            check();
+        });
+
+        // ============ 四、实战渲染 ============
+        // 模拟后端返回的 JSON 字符串（真实项目里来自接口）
+        var stuJson = '{"class":"高级网页设计","students":[' +
+            '{"name":"赵婉彤","major":"网页设计","score":95,"skills":["HTML","CSS"]},' +
+            '{"name":"张海玉","major":"前端开发","score":88,"skills":["JS","Vue"]},' +
+            '{"name":"王小明","major":"UI设计","score":82,"skills":["PS","Figma"]},' +
+            '{"name":"李小红","major":"移动开发","score":91,"skills":["小程序","API"]}]}';
+
+        var stuData = JSON.parse(stuJson);   // 字符串 → 对象
+        var grid = document.getElementById('stuGrid');
+        stuData.students.forEach(function (s) {
+            var card = document.createElement('div');
+            card.className = 'stu';
+            card.innerHTML =
+                '<h4>' + s.name + '</h4>' +
+                '<p class="major">' + s.major + ' · ' + stuData.class + '</p>' +
+                '<p>技能：<b>' + s.skills.join(' / ') + '</b></p>' +
+                '<p style="margin-top:8px">成绩 <b>' + s.score + '</b></p>' +
+                '<div class="bar-out"><i style="width:' + s.score + '%"></i></div>';
+            grid.appendChild(card);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<!--
+    功能名称：基于图像识别的系统结构框架图（SVG）与科研方向
+    作者：赵婉彤（学号 524，类名前缀 zwt_ 为姓名缩写）
+    建立时间：2026-11-05
+    使用大模型：GLM-5.3-Flash
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-3 · 基于图像识别的系统结构框架图 - 524 赵婉彤</title>
+    <style>
+        :root {
+            --zwt_ink: #22304a;
+            --zwt_sub: #6b7a95;
+            --zwt_line: #dde5f0;
+            --zwt_blue: #2f6fed;
+            --zwt_paper: #f4f7fc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 40px 16px 60px;
+            background:
+                radial-gradient(circle at 12% 0%, #e8effc 0%, transparent 42%),
+                var(--zwt_paper);
+            color: var(--zwt_ink);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            line-height: 1.7;
+        }
+
+        .zwt_page {
+            width: min(1040px, 100%);
+            margin: 0 auto;
+        }
+
+        .zwt_head {
+            padding: 26px 30px;
+            border: 1px solid var(--zwt_line);
+            border-left: 6px solid var(--zwt_blue);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(47, 111, 237, .08);
+        }
+
+        .zwt_head h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+            letter-spacing: .06em;
+        }
+
+        .zwt_head p {
+            margin: 10px 0 0;
+            color: var(--zwt_sub);
+            font-size: .95rem;
+        }
+
+        .zwt_sec-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 38px 0 16px;
+            font-size: 1.15rem;
+            letter-spacing: .08em;
+        }
+
+        .zwt_sec-title::before {
+            content: "";
+            width: 8px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--zwt_blue), #7aa5f7);
+        }
+
+        .zwt_sec-title small {
+            color: var(--zwt_sub);
+            font-weight: normal;
+            font-size: .8rem;
+        }
+
+        /* ---------- SVG 框架图容器 ---------- */
+        .zwt_svg-box {
+            padding: 18px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 10px 26px rgba(34, 48, 74, .07);
+            overflow-x: auto;
+        }
+
+        .zwt_svg-box svg {
+            display: block;
+            width: 100%;
+            min-width: 760px;
+            height: auto;
+        }
+
+        /* ---------- 科研方向卡片 ---------- */
+        .zwt_dirs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+
+        .zwt_dir {
+            padding: 18px 20px;
+            border: 1px solid var(--zwt_line);
+            border-top: 4px solid var(--zwt_blue);
+            border-radius: 12px;
+            background: #ffffff;
+            transition: transform .25s ease, box-shadow .25s ease;
+        }
+
+        .zwt_dir:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(47, 111, 237, .14);
+        }
+
+        .zwt_dir:nth-child(2n) { border-top-color: #19b5a5; }
+        .zwt_dir:nth-child(3n) { border-top-color: #e8913a; }
+
+        .zwt_dir h3 {
+            margin: 0 0 8px;
+            font-size: 1.02rem;
+            letter-spacing: .04em;
+        }
+
+        .zwt_dir p {
+            margin: 0;
+            color: var(--zwt_sub);
+            font-size: .88rem;
+        }
+
+        .zwt_dir .zwt_tag {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 2px 10px;
+            border: 1px solid var(--zwt_line);
+            border-radius: 999px;
+            color: var(--zwt_blue);
+            font-size: .74rem;
+            letter-spacing: .05em;
+        }
+
+        .zwt_back {
+            display: inline-block;
+            margin-top: 40px;
+            padding: 8px 22px;
+            border: 1px solid var(--zwt_blue);
+            border-radius: 8px;
+            color: var(--zwt_blue);
+            font-size: .9rem;
+            text-decoration: none;
+            transition: background .2s ease, color .2s ease;
+        }
+
+        .zwt_back:hover { background: var(--zwt_blue); color: #ffffff; }
+
+        footer {
+            margin-top: 26px;
+            color: var(--zwt_sub);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="zwt_page">
+        <header class="zwt_head">
+            <h1>基于图像识别的系统结构框架图（SVG）</h1>
+            <p>使用原生 SVG 绘制的分层系统结构框架：自下而上为数据采集 → 预处理 → 特征提取 → 识别引擎 → 行业应用，右侧为模型训练支撑链路。学号 524 · 赵婉彤</p>
+        </header>
+
+        <!-- ===== SVG 系统结构框架图 ===== -->
+        <h2 class="zwt_sec-title">系统结构框架图 <small>数据自下而上流动，训练链路持续迭代模型</small></h2>
+        <div class="zwt_svg-box">
+            <svg viewBox="0 0 960 670" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="基于图像识别的系统结构框架图">
+                <!-- 背景 -->
+                <rect x="0" y="0" width="960" height="670" fill="#fbfcff"/>
+
+                <!-- ===== 右侧：模型训练支撑带 ===== -->
+                <rect x="742" y="40" width="200" height="590" rx="14" fill="#eef3fd" stroke="#b9cdf3"/>
+                <text x="842" y="70" text-anchor="middle" font-size="17" font-weight="bold" fill="#2f6fed" letter-spacing="2">模型训练支撑</text>
+
+                <!-- 支撑流程框 -->
+                <g font-size="14" text-anchor="middle">
+                    <rect x="766" y="96" width="152" height="52" rx="10" fill="#ffffff" stroke="#7aa5f7" stroke-width="1.5"/>
+                    <text x="842" y="128" fill="#22304a">数据标注</text>
+
+                    <rect x="766" y="230" width="152" height="52" rx="10" fill="#ffffff" stroke="#7aa5f7" stroke-width="1.5"/>
+                    <text x="842" y="262" fill="#22304a">模型训练</text>
+
+                    <rect x="766" y="364" width="152" height="52" rx="10" fill="#ffffff" stroke="#7aa5f7" stroke-width="1.5"/>
+                    <text x="842" y="396" fill="#22304a">性能评估</text>
+
+                    <rect x="766" y="498" width="152" height="52" rx="10" fill="#ffffff" stroke="#7aa5f7" stroke-width="1.5"/>
+                    <text x="842" y="530" fill="#22304a">迭代优化</text>
+                </g>
+
+                <!-- 支撑链路箭头（向下）与回流箭头（循环） -->
+                <g stroke="#5c8cf0" stroke-width="2" fill="none">
+                    <line x1="842" y1="148" x2="842" y2="222"/>
+                    <line x1="842" y1="282" x2="842" y2="356"/>
+                    <line x1="842" y1="416" x2="842" y2="490"/>
+                </g>
+                <g fill="#5c8cf0">
+                    <polygon points="842,230 836,218 848,218"/>
+                    <polygon points="842,364 836,352 848,352"/>
+                    <polygon points="842,498 836,486 848,486"/>
+                </g>
+                <!-- 评估不达标回流训练 -->
+                <path d="M 766 390 C 748 390 748 256 764 256" fill="none" stroke="#e8913a" stroke-width="2" stroke-dasharray="6 5"/>
+                <polygon points="766,256 754,250 754,262" fill="#e8913a"/>
+                <text x="730" y="330" font-size="12" fill="#e8913a" writing-mode="tb" letter-spacing="2">不达标回流</text>
+
+                <!-- ===== 主流程五层（自下而上） ===== -->
+                <!-- 每层：左侧层名 + 四个功能框 -->
+                <g font-size="14" text-anchor="middle">
+
+                    <!-- 第 1 层 · 应用层 -->
+                    <rect x="28" y="60" width="116" height="70" rx="10" fill="#2f6fed"/>
+                    <text x="86" y="90" fill="#ffffff" font-weight="bold">应用层</text>
+                    <text x="86" y="112" fill="#dbe7fd" font-size="12">行业落地</text>
+                    <g>
+                        <rect x="168" y="60" width="128" height="70" rx="10" fill="#ffffff" stroke="#2f6fed" stroke-width="1.5"/>
+                        <text x="232" y="92" fill="#22304a">人脸识别门禁</text>
+                        <text x="232" y="114" fill="#6b7a95" font-size="12">安防 / 考勤</text>
+                        <rect x="312" y="60" width="128" height="70" rx="10" fill="#ffffff" stroke="#2f6fed" stroke-width="1.5"/>
+                        <text x="376" y="92" fill="#22304a">工业缺陷质检</text>
+                        <text x="376" y="114" fill="#6b7a95" font-size="12">产线检测</text>
+                        <rect x="456" y="60" width="128" height="70" rx="10" fill="#ffffff" stroke="#2f6fed" stroke-width="1.5"/>
+                        <text x="520" y="92" fill="#22304a">医疗影像辅助</text>
+                        <text x="520" y="114" fill="#6b7a95" font-size="12">病灶筛查</text>
+                        <rect x="600" y="60" width="128" height="70" rx="10" fill="#ffffff" stroke="#2f6fed" stroke-width="1.5"/>
+                        <text x="664" y="92" fill="#22304a">智能交通</text>
+                        <text x="664" y="114" fill="#6b7a95" font-size="12">车牌 / 路况</text>
+                    </g>
+
+                    <!-- 第 2 层 · 识别引擎层 -->
+                    <rect x="28" y="182" width="116" height="70" rx="10" fill="#4f7ff2"/>
+                    <text x="86" y="212" fill="#ffffff" font-weight="bold">识别引擎层</text>
+                    <text x="86" y="234" fill="#dbe7fd" font-size="12">模型推理</text>
+                    <g>
+                        <rect x="168" y="182" width="128" height="70" rx="10" fill="#ffffff" stroke="#4f7ff2" stroke-width="1.5"/>
+                        <text x="232" y="214" fill="#22304a">图像分类</text>
+                        <text x="232" y="236" fill="#6b7a95" font-size="12">CNN 推理</text>
+                        <rect x="312" y="182" width="128" height="70" rx="10" fill="#ffffff" stroke="#4f7ff2" stroke-width="1.5"/>
+                        <text x="376" y="214" fill="#22304a">目标检测</text>
+                        <text x="376" y="236" fill="#6b7a95" font-size="12">YOLO / Faster R-CNN</text>
+                        <rect x="456" y="182" width="128" height="70" rx="10" fill="#ffffff" stroke="#4f7ff2" stroke-width="1.5"/>
+                        <text x="520" y="214" fill="#22304a">语义分割</text>
+                        <text x="520" y="236" fill="#6b7a95" font-size="12">U-Net</text>
+                        <rect x="600" y="182" width="128" height="70" rx="10" fill="#ffffff" stroke="#4f7ff2" stroke-width="1.5"/>
+                        <text x="664" y="214" fill="#22304a">推理加速</text>
+                        <text x="664" y="236" fill="#6b7a95" font-size="12">量化 / 剪枝</text>
+                    </g>
+
+                    <!-- 第 3 层 · 特征提取层 -->
+                    <rect x="28" y="304" width="116" height="70" rx="10" fill="#19b5a5"/>
+                    <text x="86" y="334" fill="#ffffff" font-weight="bold">特征提取层</text>
+                    <text x="86" y="356" fill="#d3f3ef" font-size="12">表征学习</text>
+                    <g>
+                        <rect x="168" y="304" width="128" height="70" rx="10" fill="#ffffff" stroke="#19b5a5" stroke-width="1.5"/>
+                        <text x="232" y="336" fill="#22304a">边缘与纹理</text>
+                        <text x="232" y="358" fill="#6b7a95" font-size="12">Sobel / LBP</text>
+                        <rect x="312" y="304" width="128" height="70" rx="10" fill="#ffffff" stroke="#19b5a5" stroke-width="1.5"/>
+                        <text x="376" y="336" fill="#22304a">卷积特征</text>
+                        <text x="376" y="358" fill="#6b7a95" font-size="12">卷积 / 池化</text>
+                        <rect x="456" y="304" width="128" height="70" rx="10" fill="#ffffff" stroke="#19b5a5" stroke-width="1.5"/>
+                        <text x="520" y="336" fill="#22304a">关键点检测</text>
+                        <text x="520" y="358" fill="#6b7a95" font-size="12">SIFT / ORB</text>
+                        <rect x="600" y="304" width="128" height="70" rx="10" fill="#ffffff" stroke="#19b5a5" stroke-width="1.5"/>
+                        <text x="664" y="336" fill="#22304a">特征向量</text>
+                        <text x="664" y="358" fill="#6b7a95" font-size="12">Embedding</text>
+                    </g>
+
+                    <!-- 第 4 层 · 图像预处理层 -->
+                    <rect x="28" y="426" width="116" height="70" rx="10" fill="#e8913a"/>
+                    <text x="86" y="456" fill="#ffffff" font-weight="bold">预处理层</text>
+                    <text x="86" y="478" fill="#fdeedd" font-size="12">数据规整</text>
+                    <g>
+                        <rect x="168" y="426" width="128" height="70" rx="10" fill="#ffffff" stroke="#e8913a" stroke-width="1.5"/>
+                        <text x="232" y="458" fill="#22304a">图像去噪</text>
+                        <text x="232" y="480" fill="#6b7a95" font-size="12">滤波 / 增强</text>
+                        <rect x="312" y="426" width="128" height="70" rx="10" fill="#ffffff" stroke="#e8913a" stroke-width="1.5"/>
+                        <text x="376" y="458" fill="#22304a">尺寸归一化</text>
+                        <text x="376" y="480" fill="#6b7a95" font-size="12">缩放 / 裁剪</text>
+                        <rect x="456" y="426" width="128" height="70" rx="10" fill="#ffffff" stroke="#e8913a" stroke-width="1.5"/>
+                        <text x="520" y="458" fill="#22304a">灰度二值化</text>
+                        <text x="520" y="480" fill="#6b7a95" font-size="12">直方图均衡</text>
+                        <rect x="600" y="426" width="128" height="70" rx="10" fill="#ffffff" stroke="#e8913a" stroke-width="1.5"/>
+                        <text x="664" y="458" fill="#22304a">数据增强</text>
+                        <text x="664" y="480" fill="#6b7a95" font-size="12">旋转 / 翻转</text>
+                    </g>
+
+                    <!-- 第 5 层 · 数据采集层 -->
+                    <rect x="28" y="548" width="116" height="70" rx="10" fill="#7c5cd6"/>
+                    <text x="86" y="578" fill="#ffffff" font-weight="bold">数据采集层</text>
+                    <text x="86" y="600" fill="#e6ddfa" font-size="12">图像来源</text>
+                    <g>
+                        <rect x="168" y="548" width="128" height="70" rx="10" fill="#ffffff" stroke="#7c5cd6" stroke-width="1.5"/>
+                        <text x="232" y="580" fill="#22304a">摄像头 / 手机</text>
+                        <text x="232" y="602" fill="#6b7a95" font-size="12">实时采集</text>
+                        <rect x="312" y="548" width="128" height="70" rx="10" fill="#ffffff" stroke="#7c5cd6" stroke-width="1.5"/>
+                        <text x="376" y="580" fill="#22304a">扫描仪</text>
+                        <text x="376" y="602" fill="#6b7a95" font-size="12">文档 / 底片</text>
+                        <rect x="456" y="548" width="128" height="70" rx="10" fill="#ffffff" stroke="#7c5cd6" stroke-width="1.5"/>
+                        <text x="520" y="580" fill="#22304a">图像数据库</text>
+                        <text x="520" y="602" fill="#6b7a95" font-size="12">历史数据</text>
+                        <rect x="600" y="548" width="128" height="70" rx="10" fill="#ffffff" stroke="#7c5cd6" stroke-width="1.5"/>
+                        <text x="664" y="580" fill="#22304a">网络公开数据</text>
+                        <text x="664" y="602" fill="#6b7a95" font-size="12">开放数据集</text>
+                    </g>
+                </g>
+
+                <!-- ===== 层间上行箭头（数据流） ===== -->
+                <g stroke="#8fa8d9" stroke-width="2.5" fill="none">
+                    <!-- 采集 -> 预处理 -->
+                    <line x1="232" y1="546" x2="232" y2="500"/>
+                    <line x1="520" y1="546" x2="520" y2="500"/>
+                    <!-- 预处理 -> 特征 -->
+                    <line x1="232" y1="424" x2="232" y2="378"/>
+                    <line x1="520" y1="424" x2="520" y2="378"/>
+                    <!-- 特征 -> 识别 -->
+                    <line x1="232" y1="302" x2="232" y2="256"/>
+                    <line x1="520" y1="302" x2="520" y2="256"/>
+                    <!-- 识别 -> 应用 -->
+                    <line x1="232" y1="180" x2="232" y2="134"/>
+                    <line x1="520" y1="180" x2="520" y2="134"/>
+                </g>
+                <g fill="#8fa8d9">
+                    <polygon points="232,494 226,506 238,506"/>
+                    <polygon points="520,494 514,506 526,506"/>
+                    <polygon points="232,372 226,384 238,384"/>
+                    <polygon points="520,372 514,384 526,384"/>
+                    <polygon points="232,250 226,262 238,262"/>
+                    <polygon points="520,250 514,262 526,262"/>
+                    <polygon points="232,128 226,140 238,140"/>
+                    <polygon points="520,128 514,140 526,140"/>
+                </g>
+
+                <!-- 训练支撑带与识别引擎层的虚线关联 -->
+                <g stroke="#b9cdf3" stroke-width="2" stroke-dasharray="5 5" fill="none">
+                    <line x1="766" y1="217" x2="700" y2="217"/>
+                    <line x1="700" y1="217" x2="700" y2="180"/>
+                    <line x1="700" y1="180" x2="736" y2="180"/>
+                </g>
+
+                <!-- 图例 -->
+                <g font-size="12" fill="#6b7a95">
+                    <line x1="168" y1="646" x2="198" y2="646" stroke="#8fa8d9" stroke-width="2.5"/>
+                    <text x="204" y="650">数据流（上行）</text>
+                    <line x1="316" y1="646" x2="346" y2="646" stroke="#5c8cf0" stroke-width="2"/>
+                    <text x="352" y="650">训练链路</text>
+                    <line x1="430" y1="646" x2="460" y2="646" stroke="#e8913a" stroke-width="2" stroke-dasharray="6 5"/>
+                    <text x="466" y="650">迭代回流</text>
+                </g>
+            </svg>
+        </div>
+
+        <!-- ===== 科研方向 ===== -->
+        <h2 class="zwt_sec-title">相关科研方向 <small>围绕图像识别系统的前沿研究热点</small></h2>
+        <div class="zwt_dirs">
+            <div class="zwt_dir">
+                <h3>小样本与自监督学习</h3>
+                <p>在标注数据稀缺的场景下（如医疗影像、工业缺陷），利用对比学习与预训练大模型提升识别精度。</p>
+                <span class="zwt_tag">Few-Shot · Self-Supervised</span>
+            </div>
+            <div class="zwt_dir">
+                <h3>模型轻量化与边缘部署</h3>
+                <p>通过剪枝、量化、知识蒸馏压缩模型，把识别引擎部署到摄像头、手机等边缘设备实现实时推理。</p>
+                <span class="zwt_tag">Edge AI · 轻量化</span>
+            </div>
+            <div class="zwt_dir">
+                <h3>多模态融合识别</h3>
+                <p>融合图像、文本、语音等多种模态信息，提升复杂场景下目标识别与理解的鲁棒性。</p>
+                <span class="zwt_tag">Multimodal · 融合</span>
+            </div>
+            <div class="zwt_dir">
+                <h3>对抗样本与模型鲁棒性</h3>
+                <p>研究对抗攻击与防御方法，保证图像识别系统在噪声、遮挡、恶意扰动下的可靠性。</p>
+                <span class="zwt_tag">Adversarial · 安全</span>
+            </div>
+            <div class="zwt_dir">
+                <h3>医学影像智能分析</h3>
+                <p>面向 CT、病理切片等影像的病灶检测与分割，辅助医生进行早期筛查与诊断决策。</p>
+                <span class="zwt_tag">Medical Imaging</span>
+            </div>
+            <div class="zwt_dir">
+                <h3>工业视觉质检</h3>
+                <p>针对产线表面的微小缺陷检测，研究缺陷样本不平衡、实时性与准确率兼顾的检测算法。</p>
+                <span class="zwt_tag">Defect Detection</span>
+            </div>
+        </div>
+
+        <a class="zwt_back" href="index.html">← 返回课程作品集</a>
+
+        <footer>赵婉彤 · 524 · 高级网页设计 · 18-3 练习页（原生 SVG 绘图）</footer>
+    </div>
+</body>
+</html>

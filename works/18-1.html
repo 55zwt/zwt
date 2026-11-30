@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<!--
+    功能名称：Canvas 电商订单流动画
+    作者：赵婉彤
+    建立时间：2026-11-05
+    使用大模型：Copilot SDK
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>18-1 · Canvas 电商订单流动画</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            padding: 38px 20px 52px;
+            background: #0b1018;
+            color: #e7edf5;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+        .page { width: min(1120px, 100%); margin: 0 auto; }
+        .topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 34px;
+            color: #8290a4;
+            font: 700 12px/1.5 Consolas, monospace;
+            letter-spacing: .14em;
+        }
+        .student { color: #d7e5f5; letter-spacing: .04em; }
+        h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 48px); letter-spacing: -.04em; }
+        .intro { max-width: 650px; margin: 0 0 26px; color: #91a0b2; font-size: 14px; line-height: 1.8; }
+        .stage {
+            overflow: hidden;
+            border: 1px solid #263447;
+            border-radius: 18px;
+            background: #101925;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+        }
+        canvas { display: block; width: 100%; aspect-ratio: 1000 / 560; }
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 20px;
+            border-top: 1px solid #263447;
+            color: #8392a5;
+            font-size: 12px;
+        }
+        button {
+            padding: 9px 16px;
+            border: 1px solid #39536d;
+            border-radius: 8px;
+            background: #17283a;
+            color: #dcecff;
+            font: 700 12px "Microsoft YaHei", sans-serif;
+            cursor: pointer;
+        }
+        button:hover { background: #203850; }
+        button:focus-visible { outline: 2px solid #61d5c4; outline-offset: 3px; }
+        @media (max-width: 560px) {
+            body { padding: 26px 14px 36px; }
+            .topline { margin-bottom: 26px; font-size: 10px; }
+            .controls { align-items: flex-start; flex-direction: column; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <div class="topline">
+            <span>LESSON 18 / CANVAS MOTION</span>
+            <span class="student">524zwt · 赵婉彤</span>
+        </div>
+        <h1>一笔订单的旅程</h1>
+        <p class="intro">使用 Canvas 绘制电商订单从用户下单、库存确认到支付与配送的实时流转。发光粒子沿着节点移动，呈现订单在系统中的流动。</p>
+        <section class="stage" aria-label="Canvas 电商订单流动画">
+            <canvas id="orderCanvas" aria-label="用户、商品、订单、支付和配送的动态流程图"></canvas>
+            <div class="controls">
+                <span>CANVAS RENDER · ORDER PIPELINE · LIVE</span>
+                <button id="toggleAnimation" type="button" aria-pressed="false">暂停动画</button>
+            </div>
+        </section>
+    </main>
+    <script>
+        (function () {
+            var canvas = document.getElementById('orderCanvas');
+            var ctx = canvas.getContext('2d');
+            var button = document.getElementById('toggleAnimation');
+            var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var paused = reducedMotion;
+            var frameId;
+            var width = 1000;
+            var height = 560;
+            var points = [
+                { x: 120, title: '用户下单', sub: 'CUSTOMER', color: '#58d6c3', icon: '01' },
+                { x: 310, title: '商品确认', sub: 'CATALOG', color: '#65b6ff', icon: '02' },
+                { x: 500, title: '订单创建', sub: 'ORDER', color: '#a995ff', icon: '03' },
+                { x: 690, title: '支付成功', sub: 'PAYMENT', color: '#ffbd69', icon: '04' },
+                { x: 880, title: '开始配送', sub: 'DELIVERY', color: '#75d995', icon: '05' }
+            ];
+
+            function resizeCanvas() {
+                var rect = canvas.getBoundingClientRect();
+                var ratio = window.devicePixelRatio || 1;
+                canvas.width = Math.round(rect.width * ratio);
+                canvas.height = Math.round(rect.height * ratio);
+                ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+                draw(performance.now());
+            }
+
+            function roundedRect(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, r);
+            }
+
+            function draw(now) {
+                var time = now * 0.001;
+                var gradient = ctx.createLinearGradient(0, 0, width, height);
+                gradient.addColorStop(0, '#111d2a');
+                gradient.addColorStop(1, '#101725');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.strokeStyle = 'rgba(116, 151, 185, .08)';
+                ctx.lineWidth = 1;
+                for (var x = 30; x < width; x += 38) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+                }
+                for (var y = 24; y < height; y += 38) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+                }
+
+                ctx.fillStyle = '#7990a9';
+                ctx.font = '700 11px Consolas, monospace';
+                ctx.fillText('ORDER FLOW / 2026', 42, 48);
+                ctx.fillStyle = '#e5edf6';
+                ctx.font = '600 19px "Microsoft YaHei", sans-serif';
+                ctx.fillText('从点击下单，到包裹出发', 42, 82);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#59d6bd';
+                ctx.font = '700 11px Consolas, monospace';
+                ctx.fillText('● LIVE SYSTEM', 958, 48);
+                ctx.textAlign = 'left';
+
+                var lineY = 294;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                for (var i = 0; i < points.length - 1; i++) {
+                    var start = points[i].x + 57;
+                    var end = points[i + 1].x - 57;
+                    var line = ctx.createLinearGradient(start, 0, end, 0);
+                    line.addColorStop(0, points[i].color);
+                    line.addColorStop(1, points[i + 1].color);
+                    ctx.strokeStyle = 'rgba(115, 145, 177, .23)';
+                    ctx.beginPath(); ctx.moveTo(start, lineY); ctx.lineTo(end, lineY); ctx.stroke();
+                    ctx.strokeStyle = line;
+                    ctx.globalAlpha = .42;
+                    ctx.beginPath(); ctx.moveTo(start, lineY); ctx.lineTo(end, lineY); ctx.stroke();
+                    ctx.globalAlpha = 1;
+                    for (var particle = 0; particle < 2; particle++) {
+                        var progress = (time * .17 + i * .19 + particle * .5) % 1;
+                        var px = start + (end - start) * progress;
+                        ctx.fillStyle = points[i].color;
+                        ctx.shadowColor = points[i].color;
+                        ctx.shadowBlur = 12;
+                        ctx.beginPath(); ctx.arc(px, lineY, 3.2, 0, Math.PI * 2); ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+
+                points.forEach(function (point, index) {
+                    var pulse = paused ? 0 : (Math.sin(time * 2.4 - index * .8) + 1) / 2;
+                    ctx.save();
+                    ctx.shadowColor = point.color;
+                    ctx.shadowBlur = 12 + pulse * 12;
+                    ctx.fillStyle = '#142333';
+                    ctx.strokeStyle = point.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(point.x, lineY, 28 + pulse * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+
+                    ctx.fillStyle = point.color;
+                    ctx.font = '700 11px Consolas, monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(point.icon, point.x, lineY + 4);
+                    ctx.fillStyle = '#e5edf6';
+                    ctx.font = '600 14px "Microsoft YaHei", sans-serif';
+                    ctx.fillText(point.title, point.x, 352);
+                    ctx.fillStyle = '#74869b';
+                    ctx.font = '700 9px Consolas, monospace';
+                    ctx.fillText(point.sub, point.x, 371);
+
+                    ctx.strokeStyle = 'rgba(130, 157, 184, .24)';
+                    ctx.setLineDash([3, 5]);
+                    ctx.beginPath(); ctx.moveTo(point.x, lineY + 32); ctx.lineTo(point.x, 418); ctx.stroke();
+                    ctx.setLineDash([]);
+                });
+                ctx.textAlign = 'left';
+
+                var stats = [
+                    { x: 42, label: '订单状态', value: paused ? 'PAUSED' : 'PROCESSING', color: '#58d6c3' },
+                    { x: 350, label: '系统响应', value: '128 ms', color: '#65b6ff' },
+                    { x: 658, label: '服务节点', value: '05 ONLINE', color: '#a995ff' }
+                ];
+                stats.forEach(function (item) {
+                    roundedRect(item.x, 438, 278, 76, 11);
+                    ctx.fillStyle = 'rgba(20, 33, 48, .88)';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(128, 157, 187, .17)';
+                    ctx.stroke();
+                    ctx.fillStyle = '#7e91a7';
+                    ctx.font = '11px "Microsoft YaHei", sans-serif';
+                    ctx.fillText(item.label, item.x + 16, 464);
+                    ctx.fillStyle = item.color;
+                    ctx.font = '700 16px Consolas, monospace';
+                    ctx.fillText(item.value, item.x + 16, 492);
+                });
+            }
+
+            function animate(now) {
+                if (!paused) {
+                    draw(now);
+                    frameId = window.requestAnimationFrame(animate);
+                }
+            }
+
+            button.addEventListener('click', function () {
+                paused = !paused;
+                button.textContent = paused ? '继续动画' : '暂停动画';
+                button.setAttribute('aria-pressed', String(paused));
+                if (paused) {
+                    window.cancelAnimationFrame(frameId);
+                    draw(performance.now());
+                } else {
+                    frameId = window.requestAnimationFrame(animate);
+                }
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            if (!paused) {
+                frameId = window.requestAnimationFrame(animate);
+            } else {
+                button.textContent = '继续动画';
+                button.setAttribute('aria-pressed', 'true');
+            }
+        }());
+    </script>
+</body>
+</html>
